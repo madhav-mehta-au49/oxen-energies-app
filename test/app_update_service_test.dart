@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:global_solar_client_app/services/app_update_service.dart';
+import 'package:oxen_energies_client_app/services/app_update_service.dart';
 
 void main() {
   group('parseVersion', () {
@@ -43,7 +43,7 @@ void main() {
 
   group('validateApkUrl', () {
     const good =
-        'https://github.com/kedar-bhatt-au49/client_flutter_app/releases/download/v1.0.1/global-solar-2.0-v1.0.1.apk';
+        'https://github.com/PLACEHOLDER_OWNER/PLACEHOLDER_REPO/releases/download/v1.0.1/oxen-energies-v1.0.1.apk';
 
     test('accepts this repo release download over https', () {
       expect(AppUpdateService.validateApkUrl(good), good);
@@ -60,7 +60,7 @@ void main() {
     test('rejects a different host', () {
       expect(
         AppUpdateService.validateApkUrl(
-            'https://evil.example.com/kedar-bhatt-au49/client_flutter_app/releases/download/v1.0.1/a.apk'),
+            'https://evil.example.com/PLACEHOLDER_OWNER/PLACEHOLDER_REPO/releases/download/v1.0.1/a.apk'),
         isNull,
       );
     });
@@ -76,7 +76,7 @@ void main() {
     test('rejects a non-release path on github.com', () {
       expect(
         AppUpdateService.validateApkUrl(
-            'https://github.com/kedar-bhatt-au49/client_flutter_app/raw/main/a.apk'),
+            'https://github.com/PLACEHOLDER_OWNER/PLACEHOLDER_REPO/raw/main/a.apk'),
         isNull,
       );
     });
@@ -90,17 +90,17 @@ void main() {
         };
 
     const apkUrl =
-        'https://github.com/kedar-bhatt-au49/client_flutter_app/releases/download/v1.0.1/global-solar-2.0-v1.0.1.apk';
+        'https://github.com/PLACEHOLDER_OWNER/PLACEHOLDER_REPO/releases/download/v1.0.1/oxen-energies-v1.0.1.apk';
 
     test('picks the first trusted .apk asset', () {
       final info = AppUpdateService.parseLatestRelease(release('v1.0.1', [
         {
           'name': 'notes.txt',
           'browser_download_url':
-              'https://github.com/kedar-bhatt-au49/client_flutter_app/releases/download/v1.0.1/notes.txt',
+              'https://github.com/PLACEHOLDER_OWNER/PLACEHOLDER_REPO/releases/download/v1.0.1/notes.txt',
           'size': 10,
         },
-        {'name': 'global-solar-2.0-v1.0.1.apk', 'browser_download_url': apkUrl, 'size': 12345678},
+        {'name': 'oxen-energies-v1.0.1.apk', 'browser_download_url': apkUrl, 'size': 12345678},
       ]));
 
       expect(info, isNotNull);
@@ -128,7 +128,7 @@ void main() {
         {
           'name': 'source.zip',
           'browser_download_url':
-              'https://github.com/kedar-bhatt-au49/client_flutter_app/releases/download/v1.0.1/source.zip',
+              'https://github.com/PLACEHOLDER_OWNER/PLACEHOLDER_REPO/releases/download/v1.0.1/source.zip',
           'size': 5,
         },
       ]));

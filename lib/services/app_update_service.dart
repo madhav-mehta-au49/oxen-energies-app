@@ -232,7 +232,7 @@ class AppUpdateService {
     if (!await updatesDir.exists()) {
       await updatesDir.create(recursive: true);
     }
-    final file = File('${updatesDir.path}/global-solar-${info.versionName}.apk');
+    final file = File('${updatesDir.path}/oxen-energies-${info.versionName}.apk');
     if (await file.exists()) {
       await file.delete();
     }

@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:global_solar_client_app/models/proposal_data.dart';
-import 'package:global_solar_client_app/services/proposal_pdf.dart';
+import 'package:oxen_energies_client_app/models/proposal_data.dart';
+import 'package:oxen_energies_client_app/services/proposal_pdf.dart';
 
 void main() {
   test('Page 2 design photo generates without errors', () async {

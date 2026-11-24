@@ -81,14 +81,14 @@ Future<void> main() async {
     }
   };
 
-  runApp(const GlobalSolarApp());
+  runApp(const OxenEnergiesApp());
 
   // Non-critical — never blocks startup.
   notificationService.init().catchError((_) {});
 }
 
-class GlobalSolarApp extends StatelessWidget {
-  const GlobalSolarApp({super.key});
+class OxenEnergiesApp extends StatelessWidget {
+  const OxenEnergiesApp({super.key});
 
   @override
   Widget build(BuildContext context) {

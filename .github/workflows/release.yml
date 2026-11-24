@@ -79,17 +79,17 @@ jobs:
         run: |
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk \
-             "dist/global-solar-2.0-${GITHUB_REF_NAME}.apk"
+             "dist/oxen-energies-${GITHUB_REF_NAME}.apk"
 
       - name: Verify expected APK
         run: |
-          test -s "dist/global-solar-2.0-${GITHUB_REF_NAME}.apk"
+          test -s "dist/oxen-energies-${GITHUB_REF_NAME}.apk"
           ls -lh dist
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/global-solar-2.0-${{ github.ref_name }}.apk
+          files: dist/oxen-energies-${{ github.ref_name }}.apk
           generate_release_notes: true
           fail_on_unmatched_files: true

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:global_solar_client_app/features/quotes/create_estimate_screen.dart';
-import 'package:global_solar_client_app/providers/data_hub.dart';
-import 'package:global_solar_client_app/services/database_service.dart';
-import 'package:global_solar_client_app/services/firestore_service.dart';
+import 'package:oxen_energies_client_app/features/quotes/create_estimate_screen.dart';
+import 'package:oxen_energies_client_app/providers/data_hub.dart';
+import 'package:oxen_energies_client_app/services/database_service.dart';
+import 'package:oxen_energies_client_app/services/firestore_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

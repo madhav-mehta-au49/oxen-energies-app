@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:global_solar_client_app/models/estimate.dart';
+import 'package:oxen_energies_client_app/models/estimate.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

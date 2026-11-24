@@ -1,5 +1,5 @@
-name: global_solar_client_app
-description: "Global Solar 2.0 — Client Management App"
+name: oxen_energies_client_app
+description: "Oxen Energies - Client Management App"
 publish_to: 'none'
 version: 1.0.0+1
 

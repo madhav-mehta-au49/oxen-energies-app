@@ -779,10 +779,10 @@ List<WarrantySection> get _defaultWarranty => [
 
 /// Default social / contact links for the footer.
 List<SocialLink> get _defaultSocial => [
-  SocialLink(name: 'Facebook', url: 'https://facebook.com/global.solar.2.0'),
-  SocialLink(name: 'Instagram', url: 'https://instagram.com/global_solar_2.0'),
-  SocialLink(name: 'LinkedIn', url: 'https://linkedin.com/company/global-solar-2-0'),
-  SocialLink(name: 'Twitter', url: 'https://twitter.com/global_solar_2_0'),
+  SocialLink(name: 'Facebook', url: 'https://wa.me/${GSUsers.whatsappNumber}'),
+  SocialLink(name: 'Instagram', url: 'mailto:oxenenergies@gmail.com'),
+  SocialLink(name: 'LinkedIn', url: 'mailto:oxenenergies@gmail.com'),
+  SocialLink(name: 'Twitter', url: 'mailto:oxenenergies@gmail.com'),
   SocialLink(name: 'WhatsApp', url: 'https://wa.me/${GSUsers.whatsappNumber}'),
   SocialLink(name: 'Phone', url: 'tel:${GSUsers.founderPhone}'),
   SocialLink(name: 'Email', url: 'mailto:$siteConfigEmail'),
