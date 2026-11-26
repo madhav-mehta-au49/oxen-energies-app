@@ -4,7 +4,9 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 
 import '../core/constants.dart';
+import '../core/oxen_pricing.dart';
 import '../models/estimate.dart';
+import '../models/quote_package.dart';
 
 /// Builds the standalone 7-page quotation **HTML** (self-contained: inline CSS,
 /// embedded fonts, base64 images) from an [EstimateRecord] + [MasterData].
@@ -17,6 +19,16 @@ class QuotationHtml {
   static const _assetEn = 'assets/templates/quotation.html';
   static const _assetGu = 'assets/templates/quotation_gu.html';
   static final Map<String, String> _cache = {};
+
+  /// Packages snapshot (id → package) so the quotation can resolve a
+  /// package's brand / price without a BuildContext.
+  static final Map<String, QuotePackage> quotePackageCache = {};
+
+  static void setPackages(List<QuotePackage> packages) {
+    quotePackageCache
+      ..clear()
+      ..addEntries(packages.map((p) => MapEntry(p.id, p)));
+  }
 
   static final DateFormat _dmy = DateFormat('dd/MM/yyyy');
   static final DateFormat _dMonY = DateFormat('dd MMM yyyy');
@@ -138,28 +150,37 @@ class QuotationHtml {
       EstimateRecord record, MasterData master, String lang) {
     final e = record.data;
     final isCommercial = e.clientType == 'business';
+    final pkg = (!isCommercial && e.systemId != null)
+        ? quotePackageCache[e.systemId!]
+        : null;
     final system = (!isCommercial && e.systemId != null)
         ? gsQuoteSystemById(e.systemId!)
         : null;
 
-    final kw = e.capacityKw ?? system?.kw ?? 0;
-    final panels = isCommercial ? (e.panelCount ?? 0) : (system?.panels ?? 0);
+    final kw = e.capacityKw ?? pkg?.kw ?? system?.kw ?? 0;
+    final panels = isCommercial
+        ? (e.panelCount ?? 0)
+        : (e.panelCount ?? pkg?.panels ?? system?.panels ?? 0);
     final wattLabel = isCommercial
         ? (e.panelWatt ?? '')
-        : (system?.wattLabel ?? '540/545/550');
+        : (e.panelWatt ?? pkg?.wattLabel ?? system?.wattLabel ?? '540/545/550');
     final brandEn = isCommercial
         ? (e.panelBrand ?? '')
-        : (system?.brandEn ?? 'Adani Bi-Facial');
-    final brandGu = system?.brandGu ?? 'અદાણી બાય એફિશિયલ';
-    final subsidy = isCommercial ? 0 : (system?.subsidy ?? 0);
-    final invKw = e.inverterKwManual ??
-        (kw > 0 ? (kw + 0.64) : 0);
+        : (e.panelBrand ?? pkg?.brand ?? system?.brandEn ?? 'Waaree TOPCon');
+    final brandGu = pkg?.brandGu.isNotEmpty == true
+        ? pkg!.brandGu
+        : (system?.brandGu ?? 'વારી ટોપકોન');
+    final subsidy = isCommercial
+        ? 0
+        : (e.subsidyOverride ?? pkg?.subsidy ?? system?.subsidy ?? 0);
+    final invKw = e.inverterKwManual ?? (kw > 0 ? (kw + 0.64) : 0);
 
-    // ── Price model (mirrors EstimatePdf._fromSystem) ──
-    final baseTotal =
-        e.totalPayableOverride ?? system?.totalPayable ?? 0;
-    final structure =
-        e.structureCostOverride ?? system?.structureCost ?? 0;
+    // ── Residential GST-inclusive package model (Oxen) ──
+    final res = OxenPricing.compute(e: e, pkg: pkg);
+
+    // ── Commercial price model ──
+    final baseTotal = e.totalPayableOverride ?? system?.totalPayable ?? 0;
+    final structure = e.structureCostOverride ?? system?.structureCost ?? 0;
     final stamp = e.stampChargeOverride ?? system?.stampCharge ?? 0;
     final geda = e.gedaChargeOverride ?? 0;
     final meter = e.meterChargeOverride ?? 0;
@@ -184,6 +205,89 @@ class QuotationHtml {
         ? '$panels${wattLabel.isNotEmpty ? ' × $wattLabel Wp' : ''}'
             '${brandEn.isNotEmpty ? ' $brandEn' : ''} Tier-1 Modules '
         : '';
+
+    if (!isCommercial) {
+      // Oxen residential table (matches the client's sample):
+      // system → GST 5% (70%) → GST 18% (30%) → meter → subsidy.
+      rows.add(_row(
+        no: nextNo(),
+        title: '${kw.toStringAsFixed(2)} kW Solar Rooftop System',
+        desc: '$panelPart(Grid-Tied), incl. inverter, AC/DC cabling, '
+            'DB boxes &amp; 6×8 ft HDGI structure.',
+        qty: '1 Set',
+        rate: res.amount,
+        cgstPct: 0,
+        sgstPct: 0,
+        total: res.amount,
+      ));
+      rows.add(_row(
+        no: nextNo(),
+        title: 'GST 5% (70% of system cost)',
+        desc: 'Included in the package price above.',
+        qty: '70%',
+        rate: res.gstA,
+        cgstPct: 0,
+        sgstPct: 0,
+        total: res.gstA,
+      ));
+      rows.add(_row(
+        no: nextNo(),
+        title: 'GST 18% (30% of system cost)',
+        desc: 'Included in the package price above.',
+        qty: '30%',
+        rate: res.gstB,
+        cgstPct: 0,
+        sgstPct: 0,
+        total: res.gstB,
+      ));
+      rows.add(_row(
+        no: nextNo(),
+        title: 'PGVCL Connectivity / Meter',
+        desc: kw > 6
+            ? 'As per actual PGVCL quotation.'
+            : 'Included (up to 6 kW).',
+        qty: '1',
+        rate: res.meterCharge,
+        cgstPct: 0,
+        sgstPct: 0,
+        total: res.meterCharge,
+        costExtra: res.meterCharge == 0,
+      ));
+      if (res.threePhaseExtra > 0) {
+        rows.add(_row(
+          no: nextNo(),
+          title: '3-Phase Meter Charge',
+          desc: 'Extra PGVCL charge for 3-phase connection (up to 6 kW).',
+          qty: '1',
+          rate: res.threePhaseExtra,
+          cgstPct: 0,
+          sgstPct: 0,
+          total: res.threePhaseExtra,
+        ));
+      }
+      if (res.extraStructure > 0) {
+        rows.add(_row(
+          no: nextNo(),
+          title: 'Extra Structure Material',
+          desc: '${e.extraStructureKg.toStringAsFixed(0)} kg × ₹140/kg.',
+          qty: '1',
+          rate: res.extraStructure,
+          cgstPct: 0,
+          sgstPct: 0,
+          total: res.extraStructure,
+        ));
+      }
+      rows.add(_row(
+        no: nextNo(),
+        title: 'PM Surya Ghar Subsidy',
+        desc: 'Central government subsidy (DBT to customer).',
+        qty: '1',
+        rate: -res.subsidy,
+        cgstPct: 0,
+        sgstPct: 0,
+        total: -res.subsidy,
+      ));
+    } else {
     rows.add(_row(
       no: nextNo(),
       title: '${kw.toStringAsFixed(2)} kW Solar PV System (Grid-Tied)',
@@ -197,16 +301,11 @@ class QuotationHtml {
       sgstPct: sgstPct,
       total: pvTaxable + cgst + sgst,
     ));
-    final structureCharges = isCommercial ? (structure + geda + meter) : structure;
+    final structureCharges = structure + geda + meter;
     rows.add(_row(
       no: nextNo(),
-      title: isCommercial
-          ? 'Structure, GEDA &amp; Meter Charges'
-          : 'Structure &amp; Mounting (Elevated GI Walkway)',
-      desc: isCommercial
-          ? 'Mounting structure, GEDA liaison and Discom meter / connectivity charges.'
-          : 'Heavy duty hot-dip galvanized C-channel frame with 8.5ft '
-              'clearance, dual earthing civil work, wind resistance up to 160 km/h.',
+      title: 'Structure, GEDA &amp; Meter Charges',
+      desc: 'Mounting structure, GEDA liaison and Discom meter / connectivity charges.',
       qty: '1 Job',
       rate: structureCharges,
       cgstPct: 0,
@@ -225,6 +324,7 @@ class QuotationHtml {
       total: stamp,
       costExtra: stamp == 0,
     ));
+    }
 
     var customNet = 0;
     var customCgst = 0;
@@ -254,10 +354,12 @@ class QuotationHtml {
         pvTaxable + structure + stamp + geda + meter + customNet;
     final cgstTotal = cgst + customCgst;
     final sgstTotal = sgst + customSgst;
-    final gross = baseExclGst + cgstTotal + sgstTotal;
-    final afterSubsidy = gross - subsidy;
+    final gross = isCommercial
+        ? (baseExclGst + cgstTotal + sgstTotal)
+        : res.amount;
+    final afterSubsidy = isCommercial ? (gross - subsidy) : res.net;
 
-    if (subsidy > 0) {
+    if (isCommercial && subsidy > 0) {
       rows.add(_subsidyRow(nextNo(), subsidy));
     }
 

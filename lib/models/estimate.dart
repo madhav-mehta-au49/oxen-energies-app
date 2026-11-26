@@ -748,6 +748,13 @@ class EstimateModel {
   int? stampChargeOverride; // editable stamp charge
   int? gedaChargeOverride; // GEDA liaison charge (commercial, manual)
   int? meterChargeOverride; // Discom meter charge (commercial, manual)
+
+  // ── Oxen residential pricing (GST-inclusive package model) ──
+  int? pricePerKw; // GST-inclusive rate per kW (from package, editable)
+  int? subsidyOverride; // PM Surya Ghar subsidy for this quote
+  bool is3phase; // 3-phase connection (adds the PGVCL meter charge)
+  double extraStructureKg; // extra structure material (kg) × ₹140
+  int? pgvclManualCharge; // manual PGVCL charge (> 6 kW)
   String taxMode; // 'exclusive' | 'inclusive'
   List<EstimateLineItem> lineItems;
   List<BomLine> bomLines; // form-editable Bill of Materials
@@ -798,6 +805,11 @@ class EstimateModel {
     this.stampChargeOverride,
     this.gedaChargeOverride,
     this.meterChargeOverride,
+    this.pricePerKw,
+    this.subsidyOverride,
+    this.is3phase = false,
+    this.extraStructureKg = 0,
+    this.pgvclManualCharge,
     this.taxMode = 'exclusive',
     List<EstimateLineItem>? lineItems,
     List<BomLine>? bomLines,
@@ -900,6 +912,11 @@ class EstimateModel {
         'stamp_charge_override': stampChargeOverride,
         'geda_charge_override': gedaChargeOverride,
         'meter_charge_override': meterChargeOverride,
+        'price_per_kw': pricePerKw,
+        'subsidy_override': subsidyOverride,
+        'is_3phase': is3phase,
+        'extra_structure_kg': extraStructureKg,
+        'pgvcl_manual_charge': pgvclManualCharge,
         'tax_mode': taxMode,
         'line_items': lineItems.map((e) => e.toJson()).toList(),
         'bom_lines': bomLines.map((e) => e.toJson()).toList(),
@@ -952,6 +969,11 @@ class EstimateModel {
       stampChargeOverride: j['stamp_charge_override'] as int?,
       gedaChargeOverride: j['geda_charge_override'] as int?,
       meterChargeOverride: j['meter_charge_override'] as int?,
+      pricePerKw: (j['price_per_kw'] as num?)?.toInt(),
+      subsidyOverride: (j['subsidy_override'] as num?)?.toInt(),
+      is3phase: j['is_3phase'] as bool? ?? false,
+      extraStructureKg: (j['extra_structure_kg'] as num?)?.toDouble() ?? 0,
+      pgvclManualCharge: (j['pgvcl_manual_charge'] as num?)?.toInt(),
       taxMode: j['tax_mode'] as String? ?? 'exclusive',
       lineItems: (j['line_items'] as List? ?? [])
           .map((e) =>

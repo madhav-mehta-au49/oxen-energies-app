@@ -8,6 +8,8 @@ import '../models/follow_up.dart';
 import '../models/installation.dart';
 import '../models/payment.dart';
 import '../models/quote.dart';
+import '../models/quote_package.dart';
+import '../core/default_packages.dart';
 
 /// Firestore-backed persistence for **clients** and **quotations**.
 ///
@@ -18,6 +20,39 @@ class FirestoreService {
   static final FirestoreService instance = FirestoreService._internal();
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
+
+  // ── Packages (residential quotation packages) ─────────────────
+
+  Stream<List<QuotePackage>> watchPackages() => _db
+      .collection('packages')
+      .snapshots()
+      .map((s) => s.docs
+          .map((d) {
+            try {
+              return QuotePackage.fromJson(_map(d.data())).copyWithId(d.id);
+            } catch (e) {
+              debugPrint('Skipping bad package doc ${d.id}: $e');
+              return null;
+            }
+          })
+          .whereType<QuotePackage>()
+          .toList()
+        ..sort((a, b) => a.order.compareTo(b.order)));
+
+  Future<void> savePackage(QuotePackage p) =>
+      _db.collection('packages').doc(p.id).set(p.toJson());
+
+  Future<void> deletePackage(String id) =>
+      _db.collection('packages').doc(id).delete();
+
+  /// Seeds the default Oxen packages once, when the collection is empty.
+  Future<void> seedPackagesIfEmpty() async {
+    final snap = await _db.collection('packages').limit(1).get();
+    if (snap.docs.isNotEmpty) return;
+    for (final p in defaultQuotePackages()) {
+      await _db.collection('packages').doc(p.id).set(p.toJson());
+    }
+  }
 
   // ── Clients ───────────────────────────────────────────────────
 

@@ -9,10 +9,12 @@ import '../models/follow_up.dart';
 import '../models/installation.dart';
 import '../models/payment.dart';
 import '../models/quote.dart';
+import '../models/quote_package.dart';
 import '../models/estimate.dart';
 import '../services/database_service.dart';
 import '../services/firestore_service.dart';
 import '../services/notification_service.dart';
+import '../services/quotation_html.dart';
 
 /// Central data hub — loads, caches, and manages all application data.
 ///
@@ -27,6 +29,7 @@ class DataHub extends ChangeNotifier {
   StreamSubscription<List<PaymentModel>>? _paymentsSub;
   StreamSubscription<List<InstallationModel>>? _installationsSub;
   StreamSubscription<AppSettingsModel>? _settingsSub;
+  StreamSubscription<List<QuotePackage>>? _packagesSub;
   final Set<String> _seenClients = {};
   final Set<String> _seenEstimates = {};
   final Set<String> _seenFollowUps = {};
@@ -48,6 +51,7 @@ class DataHub extends ChangeNotifier {
   List<PaymentModel> _payments = [];
   List<InstallationModel> _installations = [];
   List<EstimateRecord> _estimates = [];
+  List<QuotePackage> _packages = [];
   AppSettingsModel? _settings;
 
   DataHub(this._db, this._fire);
@@ -61,6 +65,9 @@ class DataHub extends ChangeNotifier {
   List<InstallationModel> get installations =>
       List.unmodifiable(_installations);
   List<EstimateRecord> get estimates => List.unmodifiable(_estimates);
+  List<QuotePackage> get packages => List.unmodifiable(_packages);
+  List<QuotePackage> get activePackages =>
+      _packages.where((p) => p.active).toList();
   AppSettingsModel? get settings => _settings;
 
   String generateId() => _db.generateId();
@@ -89,6 +96,11 @@ class DataHub extends ChangeNotifier {
         .watchInstallations()
         .listen(_onInstallations, onError: _onError);
     _settingsSub = _fire.watchSettings().listen(_onSettings, onError: _onError);
+
+    // Residential package list (data-driven; seeded on first run).
+    _fire.seedPackagesIfEmpty().catchError((_) {});
+    _packagesSub =
+        _fire.watchPackages().listen(_onPackages, onError: _onError);
 
     // In-app due-checker: guarantees a reminder while the app is running,
     // independent of exact/alarm restrictions.
@@ -137,6 +149,7 @@ class DataHub extends ChangeNotifier {
     _paymentsSub?.cancel();
     _installationsSub?.cancel();
     _settingsSub?.cancel();
+    _packagesSub?.cancel();
     _clientsSub = null;
     _estimatesSub = null;
     _followUpsSub = null;
@@ -144,12 +157,20 @@ class DataHub extends ChangeNotifier {
     _paymentsSub = null;
     _installationsSub = null;
     _settingsSub = null;
+    _packagesSub = null;
     _clients = [];
     _estimates = [];
     _followUps = [];
     _quotes = [];
     _payments = [];
     _installations = [];
+    _packages = [];
+    notifyListeners();
+  }
+
+  void _onPackages(List<QuotePackage> list) {
+    _packages = list;
+    QuotationHtml.setPackages(list);
     notifyListeners();
   }
 
@@ -238,6 +259,17 @@ class DataHub extends ChangeNotifier {
   void _onSettings(AppSettingsModel s) {
     _settings = s;
     notifyListeners();
+  }
+
+  // ── Packages CRUD ──────────────────────────────────────────────
+  Future<void> savePackage(QuotePackage p) async {
+    _lastLocalWrite = DateTime.now();
+    await _fire.savePackage(p);
+  }
+
+  Future<void> deletePackage(String id) async {
+    _lastLocalWrite = DateTime.now();
+    await _fire.deletePackage(id);
   }
 
   void _onClients(List<ClientModel> list) {

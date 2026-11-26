@@ -18,10 +18,13 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/oxen_pricing.dart';
+import '../../core/panel_image.dart';
 import '../../core/input_formatters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/searchable_selector_sheet.dart';
 import '../../models/estimate.dart';
+import '../../models/quote_package.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/data_hub.dart';
 import '../../services/firestore_service.dart';
@@ -89,6 +92,10 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   final _panelWattCtrl = TextEditingController();
   final _gedaCtrl = TextEditingController();
   final _meterCtrl = TextEditingController();
+  final _pricePerKwCtrl = TextEditingController();
+  final _subsidyCtrl = TextEditingController();
+  final _extraKgCtrl = TextEditingController();
+  final _pgvclCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -115,6 +122,10 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     _panelWattCtrl.dispose();
     _gedaCtrl.dispose();
     _meterCtrl.dispose();
+    _pricePerKwCtrl.dispose();
+    _subsidyCtrl.dispose();
+    _extraKgCtrl.dispose();
+    _pgvclCtrl.dispose();
     super.dispose();
   }
 
@@ -184,31 +195,44 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   String _inr(num v) =>
       NumberFormat.decimalPattern('en_IN').format(v.round());
 
-  GSQuoteSystem? get _selectedSystem => _estimate.systemId != null
-      ? gsQuoteSystemById(_estimate.systemId!)
-      : null;
+  GSQuoteSystem? get _selectedSystem => null;
 
-  void _selectSystem(GSQuoteSystem s) {
+  QuotePackage? get _selectedPackage {
+    final id = _estimate.systemId;
+    if (id == null) return null;
+    for (final p in context.read<DataHub>().packages) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  void _selectSystem(QuotePackage pkg) {
     setState(() {
-      _estimate.systemId = s.id;
-      _estimate.capacityKw = s.kw;
-      _capacityCtrl.text = s.kw.toStringAsFixed(2);
-      _estimate.structureCostOverride = s.structureCost;
-      _estimate.stampChargeOverride = s.stampCharge;
-      _structureCostCtrl.text = s.structureCost.toString();
-      _stampCtrl.text = s.stampCharge.toString();
-      _estimate.totalPayableOverride = s.totalPayable;
-      _priceCtrl.text = s.totalPayable.toString();
+      _estimate.systemId = pkg.id;
+      _estimate.capacityKw = pkg.kw;
+      _capacityCtrl.text = pkg.kw.toStringAsFixed(2);
+      _estimate.panelCount = pkg.panels;
+      _panelCountCtrl.text = '${pkg.panels}';
+      _estimate.panelBrand = pkg.brand;
+      _panelCompanyCtrl.text = pkg.brand;
+      _estimate.panelWatt = pkg.wattLabel;
+      _panelWattCtrl.text = pkg.wattLabel;
+      _estimate.pricePerKw = pkg.pricePerKw;
+      _estimate.subsidyOverride = pkg.subsidy;
+      _estimate.is3phase = pkg.is3phase;
+      _estimate.meterChargeOverride = null; // auto: 2950 / 1960
+      _meterCtrl.text = '';
+      _priceCtrl.text = pkg.amount.toString();
       if (_inverterKwCtrl.text.trim().isEmpty) {
-        _inverterKwCtrl.text = (s.kw + 0.64).toStringAsFixed(1);
-        _estimate.inverterKwManual = double.tryParse(_inverterKwCtrl.text);
+        _inverterKwCtrl.text = pkg.kw.toStringAsFixed(2);
+        _estimate.inverterKwManual = pkg.kw;
       }
       final pi = _estimate.bomLines
           .indexWhere((b) => b.name.toLowerCase().contains('solar panel'));
       if (pi != -1) {
         _estimate.bomLines[pi]
-          ..qty = s.panels
-          ..brand = '${s.brandEn} (${s.wattLabel})';
+          ..qty = pkg.panels
+          ..brand = '${pkg.brand} (${pkg.wattLabel})';
       }
     });
   }
@@ -226,10 +250,11 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   }
 
   void _openSystemSelector() {
-    // Group packages by brand (preserving declaration order).
-    final groups = <String, List<GSQuoteSystem>>{};
-    for (final s in gsQuoteSystems) {
-      groups.putIfAbsent(s.brandLine, () => []).add(s);
+    final packages = context.read<DataHub>().activePackages;
+    // Group by brand + watt label.
+    final groups = <String, List<QuotePackage>>{};
+    for (final p in packages) {
+      groups.putIfAbsent(p.brandLine, () => []).add(p);
     }
 
     showModalBottomSheet(
@@ -249,7 +274,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text('Select Solar System',
+                child: Text('Select Package',
                     textAlign: TextAlign.center,
                     style: _th(18, FontWeight.w700, _navy)),
               ),
@@ -272,10 +297,11 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                                   style: _th(13, FontWeight.w700, _navy)),
                             ),
                             title: Text(
-                                '${s.kw.toStringAsFixed(2)} kW  •  ${s.panels} panels',
+                                '${s.kw.toStringAsFixed(2)} kW  •  ${s.panels} panels'
+                                '${s.is3phase ? '  •  3\u03c6' : ''}',
                                 style: _t(14, FontWeight.w700, _navy)),
                             subtitle: Text(
-                                'After subsidy Rs.${_inr(s.afterSubsidy)}',
+                                'Rs.${_inr(s.amount)}  •  Net after subsidy Rs.${_inr(s.costToCustomer)}',
                                 style: _t(12, FontWeight.w500, _labelMuted)),
                             trailing: _estimate.systemId == s.id
                                 ? const Icon(Icons.check_circle,
@@ -363,6 +389,10 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
           : _panelWattCtrl.text.trim()
       ..gedaChargeOverride = int.tryParse(_gedaCtrl.text.trim())
       ..meterChargeOverride = int.tryParse(_meterCtrl.text.trim())
+      ..pricePerKw = int.tryParse(_pricePerKwCtrl.text.trim())
+      ..subsidyOverride = int.tryParse(_subsidyCtrl.text.trim())
+      ..extraStructureKg = double.tryParse(_extraKgCtrl.text.trim()) ?? 0
+      ..pgvclManualCharge = int.tryParse(_pgvclCtrl.text.trim())
       ..createdByName = context.read<AuthProvider>().currentUser?.name
       ..createdByRole = context.read<AuthProvider>().currentUser?.role;
 
@@ -777,7 +807,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
 
   Widget _systemCard() {
     if (_isCommercial) return _commercialCard();
-    final s = _selectedSystem;
+    final s = _selectedPackage;
     final panels = s?.panels ?? 0;
     final cols = panels == 0 ? 0 : ((panels + 1) ~/ 2);
     return _card(
@@ -793,7 +823,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               borderRadius: BorderRadius.circular(99),
               border: Border.all(color: _gold.withValues(alpha: 0.3)),
             ),
-            child: Text(_selectedSystem?.brandEn ?? 'Adani',
+            child: Text(s?.brand ?? 'Waaree',
                 style: _t(10, FontWeight.w700, const Color(0xFF8A5A00))),
           ),
         ),
@@ -833,7 +863,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                     Text(
                       s == null
                           ? 'Tap to choose capacity'
-                          : '${s.brandLine}  •  Rs.${_inr(s.subsidy)} Subsidy',
+                          : '${s.brandLine}  •  Rs.${_inr(s.pricePerKw)}/kW',
                       style: _t(11, FontWeight.w500, _labelMuted),
                     ),
                   ],
@@ -855,17 +885,32 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
             borderRadius: BorderRadius.circular(16),
             child: Stack(
               children: [
-                Image.asset(
-                  s.panelImageAsset,
+                SizedBox(
                   height: 128,
                   width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
-                    height: 128,
-                    color: _navyDark,
-                    alignment: Alignment.center,
-                    child: Text('${s.panels}-panel array',
-                        style: _t(12, FontWeight.w600, Colors.white70)),
+                  child: FutureBuilder<String?>(
+                    future: PanelImage.resolve(s.panels),
+                    builder: (context, snap) {
+                      final path = snap.data;
+                      if (path == null) {
+                        return Container(
+                          color: _navyDark,
+                          alignment: Alignment.center,
+                          child: Text('${s.panels}-panel array',
+                              style: _t(12, FontWeight.w600, Colors.white70)),
+                        );
+                      }
+                      return Image.asset(path,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          errorBuilder: (_, _, _) => Container(
+                                color: _navyDark,
+                                alignment: Alignment.center,
+                                child: Text('${s.panels}-panel array',
+                                    style: _t(12, FontWeight.w600,
+                                        Colors.white70)),
+                              ));
+                    },
                   ),
                 ),
                 Positioned.fill(
@@ -966,20 +1011,23 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               v.trim().isNotEmpty ? '${v.trim()} sq.mm' : null,
         ),
         const SizedBox(height: 14),
-        _totalPayableBanner(s),
+        _totalPayableBanner(),
         const SizedBox(height: 14),
         Row(children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _lbl('Structure Cost'),
+                _lbl('Price per kW (incl. GST)', required: true),
                 _field(
-                  controller: _structureCostCtrl,
+                  controller: _pricePerKwCtrl,
                   prefixText: 'Rs.',
                   keyboardType: TextInputType.number,
-                  onChanged: (v) => _estimate.structureCostOverride =
-                      int.tryParse(v.trim()),
+                  onChanged: (v) => setState(() {
+                    _estimate.pricePerKw = int.tryParse(v.trim());
+                    _priceCtrl.text =
+                        '${((_estimate.pricePerKw ?? 0) * (_estimate.capacityKw ?? 0)).round()}';
+                  }),
                 ),
               ],
             ),
@@ -989,34 +1037,64 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _lbl('Stamp & Franking'),
+                _lbl('Subsidy (PM Surya Ghar)'),
                 _field(
-                  controller: _stampCtrl,
+                  controller: _subsidyCtrl,
                   prefixText: 'Rs.',
                   keyboardType: TextInputType.number,
-                  onChanged: (v) => _estimate.stampChargeOverride =
-                      int.tryParse(v.trim()),
+                  onChanged: (v) => setState(() =>
+                      _estimate.subsidyOverride = int.tryParse(v.trim())),
                 ),
               ],
             ),
           ),
         ]),
-        const SizedBox(height: 14),
-        _lbl('Tax Calculation Mode'),
-        _segmented(children: [
-          _segmentButton(
-            label: 'With GST (8.9% Composite)',
-            icon: Icons.check,
-            selected: _estimate.gstIncluded,
-            onTap: () => setState(() => _estimate.gstIncluded = true),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _lbl('Extra structure (kg) × Rs.140'),
+                _field(
+                  controller: _extraKgCtrl,
+                  suffixText: 'kg',
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (v) => setState(() => _estimate.extraStructureKg =
+                      double.tryParse(v.trim()) ?? 0),
+                ),
+              ],
+            ),
           ),
-          _segmentButton(
-            label: 'Without GST (Ex-tax)',
-            selected: !_estimate.gstIncluded,
-            onTap: () => setState(() => _estimate.gstIncluded = false),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _lbl('PGVCL charge (>6 kW)'),
+                _field(
+                  controller: _pgvclCtrl,
+                  prefixText: 'Rs.',
+                  hint: 'Auto below 6 kW',
+                  keyboardType: TextInputType.number,
+                  onChanged: (v) => setState(() =>
+                      _estimate.pgvclManualCharge = int.tryParse(v.trim())),
+                ),
+              ],
+            ),
           ),
         ]),
-        const SizedBox(height: 14),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: _estimate.is3phase,
+          activeThumbColor: _gold,
+          title: const Text('3 Phase connection (adds Rs.1,960 up to 6 kW)',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+          onChanged: (v) => setState(() => _estimate.is3phase = v),
+        ),
+        const SizedBox(height: 6),
         _lbl('Quotation Language'),
         _segmented(children: [
           _segmentButton(
@@ -1150,7 +1228,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               v.trim().isNotEmpty ? '${v.trim()} sq.mm' : null,
         ),
         const SizedBox(height: 14),
-        _totalPayableBanner(null),
+        _totalPayableBanner(),
         const SizedBox(height: 14),
         Row(children: [
           Expanded(
@@ -1270,7 +1348,9 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
         ]),
       );
 
-  Widget _totalPayableBanner(GSQuoteSystem? s) {
+  Widget _totalPayableBanner() {
+    final pkg = _selectedPackage;
+    final cost = OxenPricing.compute(e: _estimate, pkg: pkg);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -1287,45 +1367,55 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
           Row(
             children: [
               Expanded(
-                child: Text('TOTAL PAYABLE (CLIENT SHARE)',
+                child: Text('NET COST',
                     style: _t(11, FontWeight.w700, _navy, ls: 0.5)),
               ),
-              if (s != null)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: const Color(0xFFD1FADF),
-                      borderRadius: BorderRadius.circular(99)),
-                  child: Text('After Subsidy Rs.${_inr(s.afterSubsidy)}',
-                      style: _t(10, FontWeight.w700, const Color(0xFF067647))),
-                ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                    color: const Color(0xFFD1FADF),
+                    borderRadius: BorderRadius.circular(99)),
+                child: Text('After Subsidy Rs.${_inr(cost.net)}',
+                    style: _t(10, FontWeight.w700, const Color(0xFF067647))),
+              ),
             ],
           ),
+          const SizedBox(height: 4),
+          Text('Rs.${_inr(cost.net)}',
+              style: _th(22, FontWeight.w800, _navy)),
           const SizedBox(height: 6),
-          _field(
-            controller: _priceCtrl,
-            prefixText: 'Rs.',
-            bold: true,
-            big: true,
-            keyboardType: TextInputType.number,
-            hint: s != null ? '${s.totalPayable}' : 'Auto from package',
-            onChanged: (v) => _estimate.totalPayableOverride =
-                int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), '')),
+          _miniRow('System (incl. GST)', cost.amount),
+          _miniRow('GST 5% (70%)', cost.gstA),
+          _miniRow('GST 18% (30%)', cost.gstB),
+          _miniRow(
+              'PGVCL meter',
+              cost.meterCharge,
+              suffix: cost.kw > 6 ? '(manual/actual)' : '(included)'),
+          if (cost.threePhaseExtra > 0)
+            _miniRow('3-phase meter charge', cost.threePhaseExtra),
+          if (cost.extraStructure > 0)
+            _miniRow('Extra structure (${_estimate.extraStructureKg.toStringAsFixed(0)} kg)',
+                cost.extraStructure),
+          _miniRow('Subsidy', -cost.subsidy),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniRow(String label, int value, {String? suffix}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+            child: Text(
+                suffix == null ? label : '$label $suffix',
+                style: _t(11, FontWeight.w500, _labelMuted)),
           ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                  s != null
-                      ? 'Gross Turnkey: Rs.${_inr(s.totalPayable)}'
-                      : 'Incl. GST 8.9%',
-                  style: _t(11, FontWeight.w500, _labelMuted)),
-              Text('Net Net Cost',
-                  style: _t(11, FontWeight.w700, _navy)),
-            ],
-          ),
+          Text('${value < 0 ? '-' : ''}Rs.${_inr(value.abs())}',
+              style: _t(11, FontWeight.w700, _navy)),
         ],
       ),
     );

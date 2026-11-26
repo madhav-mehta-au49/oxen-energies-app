@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/data_hub.dart';
 import '../../services/app_update_service.dart';
 import '../auth/login_screen.dart';
+import 'manage_packages_screen.dart';
 
 /// Settings — exact design: navy header, profile, app settings, security,
 /// notifications, support, about, sign out.
@@ -114,6 +115,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _buildSecurity(auth),
                         const SizedBox(height: 14),
                         _buildNotifications(),
+                        const SizedBox(height: 14),
+                        _buildPackages(),
                         const SizedBox(height: 14),
                         _buildSupport(),
                         const SizedBox(height: 14),
@@ -425,8 +428,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // ── Support ────────────────────────────────────────────────────
-  Widget _buildSupport() {
+  Widget _buildPackages() {
+    final count = context.watch<DataHub>().packages.length;
     return _sectionCard(
+      icon: Icons.inventory_2_rounded,
+      title: 'Quotation Packages',
+      children: [
+        _actionRow(
+          icon: Icons.tune_rounded,
+          bg: _goldLight,
+          label: 'Manage Packages ($count)',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ManagePackagesScreen()),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSupport() {    return _sectionCard(
       icon: Icons.headset_mic_rounded,
       title: 'Support',
       children: [
