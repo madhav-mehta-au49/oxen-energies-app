@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -13,6 +13,7 @@ import '../../models/estimate.dart';
 import '../../providers/data_hub.dart';
 import '../../services/estimate_pdf.dart';
 import '../../services/quotation_archive_service.dart';
+import '../../services/industrial_quotation_html.dart';
 import '../../services/quotation_html.dart';
 import 'quotation_history_screen.dart';
 
@@ -85,11 +86,18 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
 
   Future<void> _init() async {
     try {
-      final html = await QuotationHtml.build(
-        record: widget.record,
-        master: widget.master,
-        language: widget.record.data.language,
-      );
+      // Business / industrial quotes use the dedicated 10-page corporate
+      // proposal; residential quotes keep the 7-page Stitch template.
+      final html = widget.record.data.clientType == 'business'
+          ? await IndustrialQuotationHtml.build(
+              record: widget.record,
+              master: widget.master,
+            )
+          : await QuotationHtml.build(
+              record: widget.record,
+              master: widget.master,
+              language: widget.record.data.language,
+            );
       final controller = WebViewController();
       controller
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -105,7 +113,7 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
       });
       // Auto-archive a permanent PDF copy in the background so the
       // quotation history always has a downloadable artifact. Skip this
-      // when an auto-action is queued — _share/_download will generate it.
+      // when an auto-action is queued â€” _share/_download will generate it.
       final action = widget.autoAction;
       if (action == null &&
           !await QuotationArchiveService.hasPdf(widget.record)) {
@@ -133,7 +141,7 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
     });
   }
 
-  /// Generates the 7-page HTML → PDF, archives it to permanent storage,
+  /// Generates the 7-page HTML â†’ PDF, archives it to permanent storage,
   /// records the path on the estimate record, and returns the PDF bytes.
   ///
   /// Falls back to the native [EstimatePdf.generate] (pw-based 7-page PDF)
@@ -150,7 +158,7 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
 
     Uint8List bytes;
     try {
-      // HTML → PDF conversion, writing to the permanent archive directory.
+      // HTML â†’ PDF conversion, writing to the permanent archive directory.
       final tmpDir = (await QuotationArchiveService.archiveDirectory).path;
       final tmpName = 'gs_quote_${DateTime.now().millisecondsSinceEpoch}';
       final tmpFile = await HtmlToPdf.convertFromHtmlContent(
@@ -308,7 +316,7 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
                                   strokeWidth: 2, color: GSColors.navy900),
                             )
                           : const Icon(Icons.download_rounded, size: 18),
-                      label: Text(_busy ? 'Generating…' : 'Download'),
+                      label: Text(_busy ? 'Generatingâ€¦' : 'Download'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: GSColors.gold500,
                         foregroundColor: GSColors.navy900,

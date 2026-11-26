@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/default_packages.dart';
+import '../../core/industrial_pricing.dart';
 import '../../core/oxen_pricing.dart';
 import '../../core/panel_image.dart';
 import '../../core/input_formatters.dart';
@@ -97,6 +98,12 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   final _subsidyCtrl = TextEditingController();
   final _extraKgCtrl = TextEditingController();
   final _pgvclCtrl = TextEditingController();
+  final _projectTitleCtrl = TextEditingController();
+  final _siteAddressCtrl = TextEditingController();
+  final _clientGstinCtrl = TextEditingController();
+  final _pay1Ctrl = TextEditingController(text: '80% Advance');
+  final _pay2Ctrl = TextEditingController(text: '20% After Installation');
+  final _pay3Ctrl = TextEditingController();
 
   @override
   void initState() {
@@ -127,6 +134,12 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     _subsidyCtrl.dispose();
     _extraKgCtrl.dispose();
     _pgvclCtrl.dispose();
+    _projectTitleCtrl.dispose();
+    _siteAddressCtrl.dispose();
+    _clientGstinCtrl.dispose();
+    _pay1Ctrl.dispose();
+    _pay2Ctrl.dispose();
+    _pay3Ctrl.dispose();
     super.dispose();
   }
 
@@ -168,6 +181,11 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       setState(() {
         _master = master;
         _ready = true;
+        // Keep the industrial text fields in sync with the model defaults.
+        final ind = _estimate.industrial;
+        _pay1Ctrl.text = ind.paymentTerm1;
+        _pay2Ctrl.text = ind.paymentTerm2;
+        _pay3Ctrl.text = ind.paymentTerm3;
       });
     } catch (e) {
       if (!mounted) return;
@@ -348,16 +366,17 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       return false;
     }
     if (_isCommercial) {
-      if ((_estimate.capacityKw ?? 0) <= 0) {
-        _snack('Enter the system capacity (kW)');
+      final ind = _estimate.industrial;
+      if (ind.acKw <= 0) {
+        _snack('Enter the inverter capacity and quantity (AC kW)');
         return false;
       }
-      if ((_estimate.panelCount ?? 0) <= 0) {
-        _snack('Enter the number of panels');
+      if (ind.dcKw <= 0) {
+        _snack('Enter the module Wp and quantity (DC kW)');
         return false;
       }
-      if ((_estimate.totalPayableOverride ?? 0) <= 0) {
-        _snack('Enter the total payable amount');
+      if (ind.pricePerWatt <= 0) {
+        _snack('Enter the price per watt');
         return false;
       }
     } else if (_estimate.systemId == null) {
@@ -400,6 +419,15 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       ..subsidyOverride = int.tryParse(_subsidyCtrl.text.trim())
       ..extraStructureKg = double.tryParse(_extraKgCtrl.text.trim()) ?? 0
       ..pgvclManualCharge = int.tryParse(_pgvclCtrl.text.trim())
+      ..projectTitle = _projectTitleCtrl.text.trim().isEmpty
+          ? null
+          : _projectTitleCtrl.text.trim()
+      ..siteAddress = _siteAddressCtrl.text.trim().isEmpty
+          ? null
+          : _siteAddressCtrl.text.trim()
+      ..clientGstin = _clientGstinCtrl.text.trim().isEmpty
+          ? null
+          : _clientGstinCtrl.text.trim()
       ..createdByName = context.read<AuthProvider>().currentUser?.name
       ..createdByRole = context.read<AuthProvider>().currentUser?.role;
 
@@ -728,10 +756,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               label: 'Business / C&I',
               icon: Icons.business,
               selected: !isIndividual,
-              onTap: () => setState(() {
-            _estimate.clientType = 'business';
-            _estimate.systemId = null;
-          }),
+              onTap: _selectBusiness,
             ),
           ],
         ),
@@ -813,7 +838,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   // ── Card 2: Solar System Configuration ──
 
   Widget _systemCard() {
-    if (_isCommercial) return _commercialCard();
+    if (_isCommercial) return _industrialCard();
     final s = _selectedPackage;
     final panels = s?.panels ?? 0;
     final cols = panels == 0 ? 0 : ((panels + 1) ~/ 2);
@@ -1121,13 +1146,15 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
 
   /// Commercial / C&I system details — entered manually (no package, no array
   /// image, no subsidy).
-  Widget _commercialCard() {
+  Widget _industrialCard() {
+    final ind = _estimate.industrial;
+    final res = IndustrialPricing.compute(ind);
     return _card(
       children: [
         _sectionHeader(
           icon: Icons.factory_outlined,
-          title: 'Commercial System Details',
-          subtitle: 'Enter the system specifications manually',
+          title: 'Industrial System',
+          subtitle: 'Inverter + module sizing drives AC / DC capacity',
           trailing: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
@@ -1135,190 +1162,127 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               borderRadius: BorderRadius.circular(99),
               border: Border.all(color: _gold.withValues(alpha: 0.3)),
             ),
-            child: Text('C&I',
+            child: Text('INDUSTRIAL',
                 style: _t(10, FontWeight.w700, const Color(0xFF8A5A00))),
           ),
         ),
         const SizedBox(height: 14),
-        _lbl('Solar Panel Company', required: true),
-        _field(
-          controller: _panelCompanyCtrl,
-          hint: 'e.g. Adani / Waaree / Vikram',
-          onChanged: (v) =>
-              _estimate.panelBrand = v.trim().isEmpty ? null : v.trim(),
-        ),
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _lbl('Capacity', required: true),
-                _field(
-                  controller: _capacityCtrl,
-                  suffixText: 'kW',
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  onChanged: (v) =>
-                      _estimate.capacityKw = double.tryParse(v.trim()),
-                ),
-              ],
+        _lbl('Roof Type'),
+        _segmented(children: [
+          for (final r in const ['RCC', 'TIN', 'DOME'])
+            _segmentButton(
+              label: r,
+              selected: ind.roofType == r,
+              onTap: () => _setIndustrial(industrial: ind.copyWith(roofType: r)),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _lbl('No. of Panels', required: true),
-                _field(
-                  controller: _panelCountCtrl,
-                  keyboardType: TextInputType.number,
-                  onChanged: (v) =>
-                      _estimate.panelCount = int.tryParse(v.trim()),
-                ),
-              ],
-            ),
-          ),
         ]),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _lbl('Panel Rating (optional)'),
-                _field(
-                  controller: _panelWattCtrl,
-                  suffixText: 'Wp',
-                  keyboardType: TextInputType.number,
-                  onChanged: (v) =>
-                      _estimate.panelWatt = v.trim().isEmpty ? null : v.trim(),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _lbl('Inverter Rating'),
-                _field(
-                  controller: _inverterKwCtrl,
-                  suffixText: 'kW',
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  onChanged: (v) =>
-                      _estimate.inverterKwManual = double.tryParse(v.trim()),
-                ),
-              ],
-            ),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        _lbl('AC Wiring Size'),
-        _field(
-          controller: _acWiringCtrl,
-          suffixText: 'sq.mm',
-          hint: '4.0 UV Tinned Copper',
-          onChanged: (v) => _estimate.acWiringSqMm =
-              v.trim().isNotEmpty ? '${v.trim()} sq.mm' : null,
-        ),
-        const SizedBox(height: 12),
-        _lbl('DC Wiring Size'),
-        _field(
-          controller: _dcWiringCtrl,
-          suffixText: 'sq.mm',
-          hint: '4.0 UV Tinned Copper',
-          onChanged: (v) => _estimate.dcWiringSqMm =
-              v.trim().isNotEmpty ? '${v.trim()} sq.mm' : null,
-        ),
-        const SizedBox(height: 14),
-        _totalPayableBanner(),
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _lbl('GEDA Charge'),
-                _field(
-                  controller: _gedaCtrl,
-                  prefixText: 'Rs.',
-                  keyboardType: TextInputType.number,
-                  onChanged: (v) => _estimate.gedaChargeOverride =
-                      int.tryParse(v.trim()),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _lbl('Meter Charge'),
-                _field(
-                  controller: _meterCtrl,
-                  prefixText: 'Rs.',
-                  keyboardType: TextInputType.number,
-                  onChanged: (v) => _estimate.meterChargeOverride =
-                      int.tryParse(v.trim()),
-                ),
-              ],
-            ),
-          ),
-        ]),
-        const SizedBox(height: 14),
-        Row(children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _lbl('Structure Cost'),
-                _field(
-                  controller: _structureCostCtrl,
-                  prefixText: 'Rs.',
-                  keyboardType: TextInputType.number,
-                  onChanged: (v) => _estimate.structureCostOverride =
-                      int.tryParse(v.trim()),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _lbl('Stamp & Franking'),
-                _field(
-                  controller: _stampCtrl,
-                  prefixText: 'Rs.',
-                  keyboardType: TextInputType.number,
-                  onChanged: (v) => _estimate.stampChargeOverride =
-                      int.tryParse(v.trim()),
-                ),
-              ],
-            ),
-          ),
-        ]),
-        const SizedBox(height: 14),
-        _lbl('Tax Calculation Mode'),
+        _lbl('Connection Phase'),
         _segmented(children: [
           _segmentButton(
-            label: 'With GST (8.9% Composite)',
-            icon: Icons.check,
-            selected: _estimate.gstIncluded,
-            onTap: () => setState(() => _estimate.gstIncluded = true),
+            label: 'Single Phase',
+            selected: ind.phase == 'single',
+            onTap: () =>
+                _setIndustrial(industrial: ind.copyWith(phase: 'single')),
           ),
           _segmentButton(
-            label: 'Without GST (Ex-tax)',
-            selected: !_estimate.gstIncluded,
-            onTap: () => setState(() => _estimate.gstIncluded = false),
+            label: 'Three Phase',
+            selected: ind.phase == 'three',
+            onTap: () =>
+                _setIndustrial(industrial: ind.copyWith(phase: 'three')),
           ),
         ]),
+        const SizedBox(height: 14),
+        _lbl('Inverter Capacity'),
+        Row(children: [
+          Expanded(
+            flex: 3,
+            child: _IndField(
+              value: ind.inverterKw,
+              suffix: 'kW',
+              decimal: true,
+              hint: 'Capacity',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(inverterKw: v ?? 0)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: _IndField(
+              value: ind.inverterQty,
+              suffix: 'Qty',
+              hint: 'Qty',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(inverterQty: v?.round() ?? 0)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _capBadge('AC', '${res.acKw.toStringAsFixed(2)} kW'),
+        ]),
+        const SizedBox(height: 12),
+        _lbl('Solar Module'),
+        Row(children: [
+          Expanded(
+            flex: 3,
+            child: _IndField(
+              value: ind.moduleWp,
+              suffix: 'Wp',
+              hint: 'Module Wp',
+              onChanged: (v) =>
+                  _setIndustrial(industrial: ind.copyWith(moduleWp: v?.round() ?? 0)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: _IndField(
+              value: ind.moduleQty,
+              suffix: 'Nos',
+              hint: 'Qty',
+              onChanged: (v) =>
+                  _setIndustrial(industrial: ind.copyWith(moduleQty: v?.round() ?? 0)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _capBadge('DC', '${res.dcKw.toStringAsFixed(2)} kW'),
+        ]),
+        const SizedBox(height: 14),
+        _lbl('Price Per Watt (ex-GST)', required: true),
+        _IndField(
+          value: ind.pricePerWatt,
+          suffix: 'Rs./W',
+          decimal: true,
+          hint: 'e.g. 23.10',
+          onChanged: (v) =>
+              _setIndustrial(industrial: ind.copyWith(pricePerWatt: v ?? 0)),
+        ),
+        const SizedBox(height: 14),
+        _indSummaryBanner(res),
+        const SizedBox(height: 14),
+        _lbl('Project Title (optional)'),
+        _field(
+          controller: _projectTitleCtrl,
+          hint: 'e.g. 180 kW Industrial Solar Project',
+          onChanged: (v) =>
+              _estimate.projectTitle = v.trim().isEmpty ? null : v.trim(),
+        ),
+        const SizedBox(height: 12),
+        _lbl('Site Address'),
+        _field(
+          controller: _siteAddressCtrl,
+          hint: 'Plant / factory site address',
+          onChanged: (v) =>
+              _estimate.siteAddress = v.trim().isEmpty ? null : v.trim(),
+        ),
+        const SizedBox(height: 12),
+        _lbl('Client GSTIN (optional)'),
+        _field(
+          controller: _clientGstinCtrl,
+          hint: 'e.g. 24ABCDE1234F1Z5',
+          onChanged: (v) =>
+              _estimate.clientGstin = v.trim().isEmpty ? null : v.trim(),
+        ),
         const SizedBox(height: 14),
         _lbl('Quotation Language'),
         _segmented(children: [
@@ -1333,7 +1297,447 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
             onTap: () => setState(() => _estimate.language = 'gu'),
           ),
         ]),
+        const SizedBox(height: 16),
+        // ── Government duties & fees ──
+        _indSection(
+          title: 'Government Duties & Fees',
+          subtitle: 'Shown separately below the system price',
+          initiallyExpanded: true,
+          children: [
+            _indPair(
+              'GEDA Registration',
+              _IndField(
+                value: ind.gedaCharge.toDouble(),
+                prefix: 'Rs.',
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(gedaCharge: v?.round() ?? 0)),
+              ),
+              'PGVCL Connectivity',
+              _IndField(
+                value: ind.pgvclCharge.toDouble(),
+                prefix: 'Rs.',
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(pgvclCharge: v?.round() ?? 0)),
+              ),
+            ),
+            _indPair(
+              'Meter Charges',
+              _IndField(
+                value: ind.meterCharge.toDouble(),
+                prefix: 'Rs.',
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(meterCharge: v?.round() ?? 0)),
+              ),
+              'Structure Cost',
+              _IndField(
+                value: ind.structureCost.toDouble(),
+                prefix: 'Rs.',
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(structureCost: v?.round() ?? 0)),
+              ),
+            ),
+            _lbl('Stamp & Franking'),
+            _IndField(
+              value: ind.stampCharge.toDouble(),
+              prefix: 'Rs.',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(stampCharge: v?.round() ?? 0)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // ── Commercial terms ──
+        _indSection(
+          title: 'Commercial Terms',
+          subtitle: 'Validity, delivery & payment schedule',
+          initiallyExpanded: true,
+          children: [
+            _indPair(
+              'Validity (days)',
+              _IndField(
+                value: ind.validityDays.toDouble(),
+                suffix: 'days',
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(validityDays: v?.round() ?? 0)),
+              ),
+              'Delivery (weeks)',
+              _IndField(
+                value: ind.deliveryWeeks.toDouble(),
+                suffix: 'weeks',
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(deliveryWeeks: v?.round() ?? 0)),
+              ),
+            ),
+            _lbl('Payment Term 1'),
+            _field(
+              controller: _pay1Ctrl,
+              hint: 'e.g. 80% Advance',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(paymentTerm1: v)),
+            ),
+            const SizedBox(height: 10),
+            _lbl('Payment Term 2'),
+            _field(
+              controller: _pay2Ctrl,
+              hint: 'e.g. 20% After Installation',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(paymentTerm2: v)),
+            ),
+            const SizedBox(height: 10),
+            _lbl('Payment Term 3 (optional)'),
+            _field(
+              controller: _pay3Ctrl,
+              hint: 'e.g. Retention against commissioning',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(paymentTerm3: v)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // ── Financial analysis ──
+        _indSection(
+          title: 'Financial Analysis',
+          subtitle: 'Payback, depreciation & generation assumptions',
+          children: [
+            _indPair(
+              'Depreciation %',
+              _IndField(
+                value: ind.depreciationPct,
+                suffix: '%',
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(depreciationPct: v ?? 0)),
+              ),
+              'Tax Rate %',
+              _IndField(
+                value: ind.taxPct,
+                suffix: '%',
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(taxPct: v ?? 0)),
+              ),
+            ),
+            _indPair(
+              'Generation (kWh/kW/yr)',
+              _IndField(
+                value: ind.generationPerKwYear,
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(generationPerKwYear: v ?? 0)),
+              ),
+              'Degradation %',
+              _IndField(
+                value: ind.degradationPct,
+                suffix: '%',
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(degradationPct: v ?? 0)),
+              ),
+            ),
+            _indPair(
+              'Electricity Tariff',
+              _IndField(
+                value: ind.tariff,
+                prefix: 'Rs.',
+                decimal: true,
+                onChanged: (v) =>
+                    _setIndustrial(industrial: ind.copyWith(tariff: v ?? 0)),
+              ),
+              'Escalation %',
+              _IndField(
+                value: ind.escalationPct,
+                suffix: '%',
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(escalationPct: v ?? 0)),
+              ),
+            ),
+            _indPair(
+              'Non-working Days',
+              _IndField(
+                value: ind.nonWorkingDays.toDouble(),
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(nonWorkingDays: v?.round() ?? 0)),
+              ),
+              'Loss / Unit',
+              _IndField(
+                value: ind.lossPerUnit,
+                prefix: 'Rs.',
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(lossPerUnit: v ?? 0)),
+              ),
+            ),
+            _indPair(
+              'Units / kW / Day',
+              _IndField(
+                value: ind.unitsPerKwDay,
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(unitsPerKwDay: v ?? 0)),
+              ),
+              'O&M Rs./kW/yr',
+              _IndField(
+                value: ind.omPerKwYear,
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(omPerKwYear: v ?? 0)),
+              ),
+            ),
+            _indPair(
+              'O&M Escalation %',
+              _IndField(
+                value: ind.omEscalationPct,
+                suffix: '%',
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(omEscalationPct: v ?? 0)),
+              ),
+              'Interest %',
+              _IndField(
+                value: ind.interestPct,
+                suffix: '%',
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(interestPct: v ?? 0)),
+              ),
+            ),
+            _indPair(
+              'Inverter Replace Yr',
+              _IndField(
+                value: ind.inverterReplaceYear.toDouble(),
+                onChanged: (v) => _setIndustrial(industrial: ind.copyWith(
+                    inverterReplaceYear: v?.round() ?? 0)),
+              ),
+              'Replace Cost',
+              _IndField(
+                value: ind.inverterReplaceCost.toDouble(),
+                prefix: 'Rs.',
+                onChanged: (v) => _setIndustrial(industrial: ind.copyWith(
+                    inverterReplaceCost: v?.round() ?? 0)),
+              ),
+            ),
+            _lbl('Cash Flow Horizon (years)'),
+            _IndField(
+              value: ind.cashFlowYears.toDouble(),
+              suffix: 'years',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(cashFlowYears: v?.round() ?? 25)),
+            ),
+            const SizedBox(height: 12),
+            _lbl('Charge Interest On Outstanding'),
+            _segmented(children: [
+              _segmentButton(
+                label: 'No',
+                selected: !ind.chargeInterest,
+                onTap: () => _setIndustrial(
+                    industrial: ind.copyWith(chargeInterest: false)),
+              ),
+              _segmentButton(
+                label: 'Yes',
+                selected: ind.chargeInterest,
+                onTap: () => _setIndustrial(
+                    industrial: ind.copyWith(chargeInterest: true)),
+              ),
+            ]),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // ── CO₂ ──
+        _indSection(
+          title: 'CO₂ Impact',
+          subtitle: 'Environment page figures',
+          children: [
+            _indPair(
+              'Generation (kWh/kW/yr)',
+              _IndField(
+                value: ind.co2GenPerKwYear,
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(co2GenPerKwYear: v ?? 0)),
+              ),
+              'CO₂ kg / kWh',
+              _IndField(
+                value: ind.co2KgPerKwh,
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(co2KgPerKwh: v ?? 0)),
+              ),
+            ),
+            _indPair(
+              'System Lifespan (yrs)',
+              _IndField(
+                value: ind.co2LifespanYears.toDouble(),
+                onChanged: (v) => _setIndustrial(industrial: ind.copyWith(
+                    co2LifespanYears: v?.round() ?? 25)),
+              ),
+              'kg CO₂ / Tree / yr',
+              _IndField(
+                value: ind.co2KgPerTree,
+                decimal: true,
+                onChanged: (v) => _setIndustrial(
+                    industrial: ind.copyWith(co2KgPerTree: v ?? 0)),
+              ),
+            ),
+            _lbl('Tonnes CO₂ / Car / yr'),
+            _IndField(
+              value: ind.co2TonnesPerCar,
+              decimal: true,
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(co2TonnesPerCar: v ?? 0)),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+
+  /// Switches the quote to a business / industrial quote, seeding a usable
+  /// starting configuration (50 kW inverter, 84 × 600 Wp modules = 50.4 kWp)
+  /// the first time so the form is not blank.
+  void _selectBusiness() {
+    if (_estimate.industrial.dcKw <= 0) {
+      _setIndustrial(
+          industrial: _estimate.industrial.copyWith(
+        inverterKw: 50,
+        inverterQty: 1,
+        moduleWp: 600,
+        moduleQty: 84,
+      ));
+    }
+    setState(() {
+      _estimate.clientType = 'business';
+      _estimate.systemId = null;
+    });
+  }
+
+  void _setIndustrial({required IndustrialInputs industrial}) {
+    setState(() {
+      _estimate.industrial = industrial;
+      _estimate.capacityKw = industrial.dcKw;
+      _capacityCtrl.text = industrial.dcKw.toStringAsFixed(2);
+      _estimate.panelWatt = '${industrial.moduleWp}';
+      _estimate.panelCount = industrial.moduleQty;
+      _estimate.inverterKwManual = industrial.inverterKw;
+      _panelCountCtrl.text = '${industrial.moduleQty}';
+      _panelWattCtrl.text = '${industrial.moduleWp}';
+      _inverterKwCtrl.text = industrial.inverterKw.toStringAsFixed(2);
+    });
+  }
+
+  Widget _capBadge(String label, String value) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: _navy.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _borderSky),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(label, style: _t(8, FontWeight.w800, _labelMuted, ls: 0.6)),
+            Text(value, style: _t(10.5, FontWeight.w800, _navy)),
+          ],
+        ),
+      );
+
+  Widget _indSummaryBanner(IndustrialResult res) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+            colors: [_bgSky, Color(0xFFE2EFFF), _bgSky],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _navy.withValues(alpha: 0.15)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('TOTAL PRICE (incl. GST)', style: _t(11, FontWeight.w700, _navy, ls: 0.5)),
+          const SizedBox(height: 2),
+          Text('Rs.${_inr(res.grandTotal.round())}',
+              style: _th(22, FontWeight.w800, _navy)),
+          const SizedBox(height: 6),
+          _miniRow('Project cost (ex-GST)', res.projectCost.round()),
+          _miniRow('GST 5% (70%)', res.gstA.round()),
+          _miniRow('GST 18% (30%)', res.gstB.round()),
+          _miniRow('Govt duties & fees', res.govtDuties.round()),
+          const Divider(height: 14),
+          _indStatRow('Payback (with depreciation)',
+              '${res.paybackWithDep.toStringAsFixed(1)} yrs'),
+          _indStatRow('Payback (without depreciation)',
+              '${res.paybackWithoutDep.toStringAsFixed(1)} yrs'),
+          _miniRow('Tax saved (5 yr)', res.totalTaxSaving.round()),
+        ],
+      ),
+    );
+  }
+
+  Widget _indStatRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(
+              child: Text(label, style: _t(11, FontWeight.w500, _labelMuted))),
+          Text(value, style: _t(11, FontWeight.w800, _navy)),
+        ],
+      ),
+    );
+  }
+
+  Widget _indSection({
+    required String title,
+    required String subtitle,
+    required List<Widget> children,
+    bool initiallyExpanded = false,
+  }) {
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: Container(
+        decoration: BoxDecoration(
+          color: _bgSky.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _borderSky),
+        ),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          iconColor: _navy,
+          collapsedIconColor: _labelMuted,
+          title: Text(title, style: _th(13, FontWeight.w700, _navy)),
+          subtitle: Text(subtitle, style: _t(10, FontWeight.w500, _labelMuted)),
+          children: children,
+        ),
+      ),
+    );
+  }
+
+  Widget _indPair(String l1, Widget f1, String l2, Widget f2) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [_lbl(l1), f1],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [_lbl(l2), f2],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1994,5 +2398,89 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     final h = hex.replaceAll('#', '');
     final v = int.tryParse(h, radix: 16) ?? 0x999999;
     return Color(0xFF000000 | v);
+  }
+}
+
+/// Compact numeric field used by the industrial card. Keeps its own controller
+/// in sync so values survive rebuilds without losing the cursor.
+class _IndField extends StatefulWidget {
+  const _IndField({
+    this.value,
+    this.prefix,
+    this.suffix,
+    this.hint,
+    this.decimal = false,
+    this.onChanged,
+  });
+
+  final num? value;
+  final String? prefix;
+  final String? suffix;
+  final String? hint;
+  final bool decimal;
+  final ValueChanged<double?>? onChanged;
+
+  @override
+  State<_IndField> createState() => _IndFieldState();
+}
+
+class _IndFieldState extends State<_IndField> {
+  late final TextEditingController _c = TextEditingController(
+    text: _fmt(widget.value),
+  );
+  late final FocusNode _focus = FocusNode();
+
+  static String _fmt(num? v) {
+    if (v == null) return '';
+    if (v is int || v == v.roundToDouble()) return v.round().toString();
+    return v.toString();
+  }
+
+  @override
+  void didUpdateWidget(covariant _IndField old) {
+    super.didUpdateWidget(old);
+    if (!_focus.hasFocus) {
+      final next = _fmt(widget.value);
+      if (_c.text != next) _c.text = next;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _c,
+      focusNode: _focus,
+      keyboardType: TextInputType.numberWithOptions(decimal: widget.decimal),
+      style: _t(13, FontWeight.w700, _navy),
+      onChanged: (v) => widget.onChanged?.call(double.tryParse(v.trim())),
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: _bgSky,
+        hintText: widget.hint,
+        hintStyle: _t(12, FontWeight.w500, _labelMuted),
+        prefixText: widget.prefix,
+        suffixText: widget.suffix,
+        prefixStyle: _t(12, FontWeight.w600, _labelMuted),
+        suffixStyle: _t(11, FontWeight.w600, _labelMuted),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _borderSky),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _navy, width: 1.4),
+        ),
+      ),
+    );
   }
 }

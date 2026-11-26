@@ -439,6 +439,22 @@ class GSWarranty {
   static const inverterYears = 8; // → 2032
 }
 
+/// Registered company details printed on industrial quotations.
+class GSCompany {
+  static const name = 'OXEN ENERGIES';
+  static const gstin = '24CIGPS7859K1ZG';
+  static const registeredOffice =
+      'Oxen Energies, Waaree Solar Power Centre, Besides ICICI Bank, '
+      'Hirji Mistry Road, Jamnagar-361005';
+  static const dispatchAddress = 'GIDC Phase-3, Jamnagar-361004';
+  static const bankName = 'ICICI Bank';
+  static const bankAccount = '777705799555';
+  static const bankIfsc = 'ICIC0004675';
+  static const bankBranch = 'ICICI Bank, Greencity Road Branch';
+  static const upiId = 'oxenenergies@icici';
+  static const website = 'www.oxenenergies.com';
+}
+
 /// Pre-created user accounts (no sign-up — mirrors plan §2).
 class GSUsers {
   static const founderUid = 'owner_bipin';

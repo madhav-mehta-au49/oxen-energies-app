@@ -12,6 +12,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 
+import '../core/industrial_pricing.dart';
+
 // â”€â”€ Master data value objects â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class CurrencyOpt {
@@ -756,6 +758,11 @@ class EstimateModel {
   double extraStructureKg; // extra structure material (kg) × ₹140
   int? pgvclManualCharge; // manual PGVCL charge (> 6 kW)
   String taxMode; // 'exclusive' | 'inclusive'
+  // ── Industrial quotation inputs (Phase 2) ──
+  IndustrialInputs industrial; // payback / CO₂ / generation assumptions
+  String? clientGstin; // corporate client GSTIN (printed on the quote)
+  String? siteAddress; // separate site address (falls back to `address`)
+  String? projectTitle; // e.g. "180 kW Industrial Solar Project"
   List<EstimateLineItem> lineItems;
   List<BomLine> bomLines; // form-editable Bill of Materials
   String? createdByName; // who created the quotation (founder/co-founder)
@@ -811,6 +818,10 @@ class EstimateModel {
     this.extraStructureKg = 0,
     this.pgvclManualCharge,
     this.taxMode = 'exclusive',
+    IndustrialInputs? industrial,
+    this.clientGstin,
+    this.siteAddress,
+    this.projectTitle,
     List<EstimateLineItem>? lineItems,
     List<BomLine>? bomLines,
     this.createdByName,
@@ -828,6 +839,7 @@ class EstimateModel {
             DateTime.now().add(const Duration(days: 7)),
         lineItems = lineItems ?? [],
         bomLines = bomLines ?? [],
+        industrial = industrial ?? const IndustrialInputs(),
         structureQuantities =
             Map<String, int>.from(structureQuantities ?? {});
 
@@ -931,6 +943,10 @@ class EstimateModel {
         'insurance_percent': insurancePercent,
         'insurance_amount': insuranceAmount,
         'price_breakdown': priceBreakdown?.toJson(),
+        'industrial': industrial.toJson(),
+        'client_gstin': clientGstin,
+        'site_address': siteAddress,
+        'project_title': projectTitle,
       };
 
   factory EstimateModel.fromJson(
@@ -997,6 +1013,13 @@ class EstimateModel {
           ? PriceBreakdown.fromJson(
               Map<String, dynamic>.from(j['price_breakdown'] as Map), master)
           : null,
+      industrial: j['industrial'] != null
+          ? IndustrialInputs.fromJson(
+              Map<String, dynamic>.from(j['industrial'] as Map))
+          : const IndustrialInputs(),
+      clientGstin: j['client_gstin'] as String?,
+      siteAddress: j['site_address'] as String?,
+      projectTitle: j['project_title'] as String?,
     );
   }
 }

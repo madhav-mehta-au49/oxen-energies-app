@@ -39,6 +39,11 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // NOTE: do not set ndk.abiFilters here — the Flutter Gradle plugin
+        // clears it and rebuilds it from -Ptarget-platform. Restrict ABIs at
+        // build time instead:  flutter build apk --release \
+        //                        --target-platform android-arm64
+        // (scripts/build_release.ps1 does this by default.)
     }
 
     signingConfigs {
