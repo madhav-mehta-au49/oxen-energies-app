@@ -45,12 +45,43 @@ class FirestoreService {
   Future<void> deletePackage(String id) =>
       _db.collection('packages').doc(id).delete();
 
-  /// Seeds the default Oxen packages once, when the collection is empty.
+  /// Seeds / refreshes the default Oxen packages.
+  ///
+  /// - Empty collection → seed all defaults.
+  /// - Defaults were upgraded (`kPackageSchema` bumped) and the stored default
+  ///   docs are from an older schema → replace them (custom packages and any
+  ///   edited defaults are kept untouched).
   Future<void> seedPackagesIfEmpty() async {
-    final snap = await _db.collection('packages').limit(1).get();
-    if (snap.docs.isNotEmpty) return;
+    final snap = await _db.collection('packages').get();
+    if (snap.docs.isEmpty) {
+      for (final p in defaultQuotePackages()) {
+        await _db.collection('packages').doc(p.id).set(p.toJson());
+      }
+      return;
+    }
+
+    final stored = <String, Map<String, dynamic>>{
+      for (final d in snap.docs) d.id: _map(d.data()),
+    };
+    final storedSchema = stored.values
+        .where((m) => m['is_custom'] != true)
+        .map((m) => (m['schema'] as num?)?.toInt() ?? 0)
+        .fold<int>(0, (a, b) => a > b ? a : b);
+    if (storedSchema >= kPackageSchema) return;
+
+    // Remove stale default docs that are gone from the new list, then upsert.
+    final wanted = {for (final p in defaultQuotePackages()) p.id};
+    for (final id in stored.keys) {
+      final isCustom = stored[id]?['is_custom'] == true;
+      if (!isCustom && !wanted.contains(id)) {
+        await _db.collection('packages').doc(id).delete();
+      }
+    }
     for (final p in defaultQuotePackages()) {
-      await _db.collection('packages').doc(p.id).set(p.toJson());
+      final existing = stored[p.id];
+      if (existing == null || existing['is_custom'] != true) {
+        await _db.collection('packages').doc(p.id).set(p.toJson());
+      }
     }
   }
 

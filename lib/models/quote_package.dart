@@ -1,4 +1,4 @@
-/// A residential quotation package (panel brand + size + price).
+﻿/// A residential quotation package (panel brand + size + price).
 ///
 /// Stored in the Firestore `packages` collection so the whole list is
 /// data-driven: the admin can add / edit / disable packages without an app
@@ -6,7 +6,7 @@
 class QuotePackage {
   final String id;
   final String brand; // e.g. 'Waaree TOPCon'
-  final String brandGu; // e.g. 'વારી ટોપકોન'
+  final String brandGu; // e.g. 'àªµàª¾àª°à«€ àªŸà«‹àªªàª•à«‹àª¨'
   final String wattLabel; // e.g. '540/545' or '615'
   final int panels;
   final double kw;
@@ -16,6 +16,7 @@ class QuotePackage {
   final int order; // display order
   final bool active; // hidden from the picker when false
   final bool isCustom; // true when added by the user in the app
+  final int schema; // defaults version that seeded this doc
 
   const QuotePackage({
     required this.id,
@@ -30,6 +31,7 @@ class QuotePackage {
     this.order = 0,
     this.active = true,
     this.isCustom = false,
+    this.schema = 0,
   });
 
   /// GST-inclusive package amount (before subsidy / extras).
@@ -38,7 +40,7 @@ class QuotePackage {
   /// Customer cost after subsidy (before extra charges).
   int get costToCustomer => amount - subsidy;
 
-  String get label => '${kw.toStringAsFixed(2)} kW  •  $panels panels';
+  String get label => '${kw.toStringAsFixed(2)} kW  â€¢  $panels panels';
 
   String get brandLine => '$brand $wattLabel Wp';
 
@@ -60,6 +62,7 @@ class QuotePackage {
         order: (j['order'] as num?)?.toInt() ?? 0,
         active: j['active'] as bool? ?? true,
         isCustom: j['is_custom'] as bool? ?? false,
+        schema: (j['schema'] as num?)?.toInt() ?? 0,
       );
 
   Map<String, dynamic> toJson() => {
@@ -75,6 +78,7 @@ class QuotePackage {
         'order': order,
         'active': active,
         'is_custom': isCustom,
+        'schema': schema,
       };
 
   QuotePackage copyWith({
@@ -90,6 +94,7 @@ class QuotePackage {
     int? order,
     bool? active,
     bool? isCustom,
+    int? schema,
   }) =>
       QuotePackage(
         id: id ?? this.id,
@@ -104,5 +109,6 @@ class QuotePackage {
         order: order ?? this.order,
         active: active ?? this.active,
         isCustom: isCustom ?? this.isCustom,
+        schema: schema ?? this.schema,
       );
 }
