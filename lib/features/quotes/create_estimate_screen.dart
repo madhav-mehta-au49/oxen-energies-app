@@ -18,6 +18,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
+import '../../core/default_packages.dart';
 import '../../core/oxen_pricing.dart';
 import '../../core/panel_image.dart';
 import '../../core/input_formatters.dart';
@@ -203,6 +204,9 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     for (final p in context.read<DataHub>().packages) {
       if (p.id == id) return p;
     }
+    for (final p in defaultQuotePackages()) {
+      if (p.id == id) return p;
+    }
     return null;
   }
 
@@ -250,7 +254,10 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   }
 
   void _openSystemSelector() {
-    final packages = context.read<DataHub>().activePackages;
+    // Prefer the live Firestore list; fall back to the built-in defaults so
+    // the picker is never empty (offline / before the first seed).
+    var packages = context.read<DataHub>().activePackages;
+    if (packages.isEmpty) packages = defaultQuotePackages();
     // Group by brand + watt label.
     final groups = <String, List<QuotePackage>>{};
     for (final p in packages) {
