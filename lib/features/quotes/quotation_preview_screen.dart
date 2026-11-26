@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -113,7 +113,7 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
       });
       // Auto-archive a permanent PDF copy in the background so the
       // quotation history always has a downloadable artifact. Skip this
-      // when an auto-action is queued â€” _share/_download will generate it.
+      // when an auto-action is queued — _share/_download will generate it.
       final action = widget.autoAction;
       if (action == null &&
           !await QuotationArchiveService.hasPdf(widget.record)) {
@@ -316,7 +316,7 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
                                   strokeWidth: 2, color: GSColors.navy900),
                             )
                           : const Icon(Icons.download_rounded, size: 18),
-                      label: Text(_busy ? 'Generatingâ€¦' : 'Download'),
+                      label: Text(_busy ? 'Generating…' : 'Download'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: GSColors.gold500,
                         foregroundColor: GSColors.navy900,

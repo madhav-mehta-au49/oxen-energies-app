@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -83,7 +83,7 @@ Future<void> main() async {
 
   runApp(const OxenEnergiesApp());
 
-  // Non-critical â€” never blocks startup.
+  // Non-critical — never blocks startup.
   notificationService.init().catchError((_) {});
 }
 

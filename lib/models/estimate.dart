@@ -1,5 +1,5 @@
-﻿/// ---------------------------------------------------------------------------
-/// Oxen Energies â€” Create Estimate Wizard Data Model
+/// ---------------------------------------------------------------------------
+/// Oxen Energies — Create Estimate Wizard Data Model
 ///
 /// Holds all wizard state across the 4 steps + the Price Calculator sub-flow.
 /// Master data (panels, inverters, structure pipes, currencies, GST profiles)

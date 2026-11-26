@@ -1,4 +1,4 @@
-﻿/// ---------------------------------------------------------------------------
+/// ---------------------------------------------------------------------------
 /// Create Quotation — single-page form matching the Stitch
 /// "Oxen Energies - Create Quotation Mobile Screen" design.
 ///
