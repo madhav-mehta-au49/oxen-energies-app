@@ -1,4 +1,4 @@
-﻿/// ---------------------------------------------------------------------------
+/// ---------------------------------------------------------------------------
 /// Roof Top Solar Proposal + Quotation — 7-page PDF generator.
 /// Matches the "Oxen Energies — Solar Quotation & Proposal (7-Page PDF Set)"
 /// design (split-view cover, 2D plan + 3D axonometric page 2, quotation, terms
