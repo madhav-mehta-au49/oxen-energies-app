@@ -3,6 +3,10 @@ import 'package:oxen_energies_client_app/core/industrial_pricing.dart';
 import 'package:oxen_energies_client_app/models/estimate.dart';
 import 'package:oxen_energies_client_app/services/industrial_quotation_html.dart';
 
+String _visible(String h) => h.replaceAll(
+    RegExp(r'data:[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+'),
+    'DATA');
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -39,15 +43,15 @@ void main() {
         record: record, master: master);
 
     expect(html.contains('<section class="page'), isTrue);
-    expect(RegExp(r'<section class="page').allMatches(html).length, 10);
+    expect(RegExp(r'<section class="page').allMatches(html).length, 13);
 
     // No unresolved tokens.
     final leftovers = RegExp(r'\{\{[A-Z0-9_]+\}\}').allMatches(html);
     expect(leftovers.map((m) => m.group(0)).toSet(), isEmpty);
 
     // Page numbers 2..10 present (the cover intentionally has no footer).
-    for (var i = 2; i <= 10; i++) {
-      expect(html.contains('Page $i / 10'), isTrue);
+    for (var i = 2; i <= 13; i++) {
+      expect(html.contains('Page $i / 13'), isTrue);
     }
 
     // Spot-check headline figures from the client's sample.

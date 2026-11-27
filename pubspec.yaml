@@ -46,12 +46,17 @@ flutter:
     - assets/templates/industrial_quotation.html
     - assets/sounds/alarm.wav
     - assets/data/estimate_master.json
+    - assets/images/hero_main.jpg
+    - assets/images/hero_detail.jpg
+    - assets/images/hero_structure.jpg
+    - assets/images/co2_hero.jpg
+    - assets/images/co2_graphics.jpg
+    - assets/images/oxen_logo.png
+    - assets/images/oxen_app_icon.png
     - assets/images/logo.jpg
     - assets/images/logo.png
     - assets/images/logo_white.png
     - assets/images/diagram_print.png
-    - assets/images/hero_installation.jpg
-    - assets/images/solar_panel_detail.jpg
     - assets/images/solar_plant_5_panels.png
     - assets/images/solar_plant_6_panels.png
     - assets/images/solar_plant_7_panels.png

@@ -33,13 +33,22 @@ class IndustrialQuotationHtml {
 
     final tokens = <String, String>{};
 
-    // â”€â”€ Images â”€â”€
+    // ── Images ──
     tokens['LOGO'] = await _img('assets/images/logo.png', 'image/png');
     tokens['LOGO_WHITE'] = await _img('assets/images/logo_white.png', 'image/png');
     tokens['DIAGRAM_IMAGE'] =
         await _img('assets/images/diagram_print.png', 'image/png');
+    tokens['HERO_MAIN'] = await _img('assets/images/hero_main.jpg', 'image/jpeg');
+    tokens['HERO_DETAIL'] =
+        await _img('assets/images/hero_detail.jpg', 'image/jpeg');
+    tokens['HERO_STRUCTURE'] =
+        await _img('assets/images/hero_structure.jpg', 'image/jpeg');
+    tokens['HERO_CO2'] = await _img('assets/images/co2_hero.jpg', 'image/jpeg');
+    tokens['CO2_HERO'] = tokens['HERO_CO2']!;
+    tokens['CO2_GRAPHICS'] =
+        await _img('assets/images/co2_graphics.jpg', 'image/jpeg');
 
-    // â”€â”€ Client / project â”€â”€
+    // ── Client / project ──
     final clientName = (e.companyName ?? '').trim().isNotEmpty
         ? e.companyName!.trim()
         : e.leadName.trim();
@@ -70,7 +79,7 @@ class IndustrialQuotationHtml {
     tokens['VALIDITY_DAYS'] = '${ind.validityDays}';
     tokens['DELIVERY_WEEKS'] = '${ind.deliveryWeeks}';
 
-    // â”€â”€ System â”€â”€
+    // ── System ──
     tokens['DC_KW'] = _num(res.dcKw);
     tokens['AC_KW'] = _num(res.acKw);
     tokens['ROOF_TYPE'] = _esc(ind.roofType);
@@ -87,13 +96,13 @@ class IndustrialQuotationHtml {
         '${_num(ind.inverterKw)} kW';
     tokens['DISCOM'] = 'PGVCL';
 
-    // â”€â”€ Warranty (editable constants for now) â”€â”€
+    // ── Warranty (editable constants for now) ──
     tokens['WARRANTY_PANEL'] = '12 + 18 years';
     tokens['WARRANTY_INVERTER'] = '7 years';
     tokens['WARRANTY_BOS'] = '5 years';
     tokens['WARRANTY_OM'] = '5 years';
 
-    // â”€â”€ Pricing â”€â”€
+    // ── Pricing ──
     tokens['PRICE_PER_WATT'] = ind.pricePerWatt.toStringAsFixed(2);
     tokens['PROJECT_COST'] = _inr(res.projectCost);
     tokens['GST_A'] = _inr(res.gstA);
@@ -108,7 +117,7 @@ class IndustrialQuotationHtml {
     tokens['GRAND_TOTAL'] = _inr(res.grandTotal);
     tokens['AMOUNT_WORDS'] = 'Indian Rupee ${_words(res.grandTotal.round())} Only';
 
-    // â”€â”€ Payback â”€â”€
+    // ── Payback ──
     tokens['YEAR1_GEN'] = _inr(res.year1Generation);
     tokens['PAYBACK_WITH'] = res.paybackWithDep.toStringAsFixed(1);
     tokens['PAYBACK_WITHOUT'] = res.paybackWithoutDep.toStringAsFixed(1);
@@ -130,7 +139,7 @@ class IndustrialQuotationHtml {
     tokens['INTEREST_NOTE'] =
         ind.chargeInterest ? ' and interest on outstanding' : '';
 
-    // â”€â”€ COâ‚‚ â”€â”€
+    // ── COâ‚‚ ──
     tokens['CO2_LIFESPAN'] = '${ind.co2LifespanYears}';
     tokens['CO2_GEN_PER_KW'] = _num(ind.co2GenPerKwYear);
     tokens['CO2_KG_PER_KWH'] = _num(ind.co2KgPerKwh);
@@ -144,13 +153,24 @@ class IndustrialQuotationHtml {
     tokens['CO2_TREES'] = _inr(res.co2Trees);
     tokens['CO2_CARS'] = _inr(res.co2Cars);
 
-    // â”€â”€ Terms / company â”€â”€
+    // ── Terms / company ──
     final terms = [ind.paymentTerm1, ind.paymentTerm2, ind.paymentTerm3]
         .where((t) => t.trim().isNotEmpty)
         .join(' • ');
     tokens['PAYMENT_TERMS'] = _esc(terms.isEmpty ? '—' : terms);
 
+    // Editable additional notes (commercial offer page).
+    tokens['NOTE_VALIDITY'] = _esc(ind.noteValidity);
+    tokens['NOTE_STRUCTURE_HEIGHT'] = _esc(ind.noteStructureHeight);
+    tokens['NOTE_WALKWAYS'] = _esc(ind.noteWalkways);
+    tokens['NOTE_FINAL_CAPACITY'] = _esc(ind.noteFinalCapacity);
+    tokens['NOTE_CLEANING'] = _esc(ind.noteCleaning);
+
     tokens['GSTIN'] = _esc(GSCompany.gstin);
+    tokens['COMPANY_NAME'] = _esc(GSCompany.name);
+    tokens['WEBSITE'] = _esc(GSCompany.website);
+    tokens['DISPATCH_ADDRESS'] = _esc(GSCompany.dispatchAddress);
+    tokens['SITE_SHORT'] = _esc(_shortPlace(site));
     tokens['COMPANY_ADDRESS'] = _esc(GSCompany.registeredOffice);
     tokens['PHONE'] = _esc('+91 ${GSUsers.founderPhone}');
     tokens['EMAIL'] = _esc(GSUsers.founderEmail);
@@ -171,7 +191,7 @@ class IndustrialQuotationHtml {
     tokens['PREPARED_BY'] =
         _esc(creator.isEmpty ? 'Bipin Savaliya' : creator);
 
-    // â”€â”€ Page numbers â”€â”€
+    // ── Page numbers ──
     final pages = RegExp(r'<section class="page').allMatches(_cache!).length;
     tokens['TOTAL_PAGES'] = '$pages';
 
@@ -195,7 +215,7 @@ class IndustrialQuotationHtml {
     return html;
   }
 
-  // â”€â”€ Rows â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Rows ────────────────────────────────────────────────────────────────
 
   static String _depRows(IndustrialResult res) {
     final sb = StringBuffer();
@@ -236,7 +256,16 @@ class IndustrialQuotationHtml {
     return sb.toString();
   }
 
-  // â”€â”€ Assets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Assets ──────────────────────────────────────────────────────────────
+
+  /// Short place label for the cover (last comma-separated part).
+  static String _shortPlace(String site) {
+    final parts =
+        site.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (parts.isEmpty) return 'Jamnagar';
+    final last = parts.last;
+    return last.length > 34 ? parts.first : last;
+  }
 
   static Future<String> _img(String asset, String mime) async {
     try {
@@ -247,7 +276,7 @@ class IndustrialQuotationHtml {
     }
   }
 
-  // â”€â”€ Formatting â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Formatting ──────────────────────────────────────────────────────────
 
   static String _num(num v) {
     if (v == v.roundToDouble()) return v.round().toString();

@@ -121,16 +121,7 @@ class _SplashScreenState extends State<SplashScreen> {
                                 letterSpacing: -0.5,
                               ),
                               children: [
-                                const TextSpan(text: 'Oxen Energies '),
-                                TextSpan(
-                                  text: '2.0',
-                                  style: TextStyle(
-                                    foreground: Paint()
-                                      ..shader = const LinearGradient(
-                                        colors: [Color(0xFFFFD54F), Color(0xFFFFE082), Color(0xFF4CC46A)],
-                                      ).createShader(Rect.fromLTWH(0, 0, 100, 30)),
-                                  ),
-                                ),
+                                const TextSpan(text: 'Oxen Energies'),
                               ],
                             ),
                           ),

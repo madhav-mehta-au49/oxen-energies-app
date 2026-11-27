@@ -3,6 +3,10 @@ import 'package:oxen_energies_client_app/core/industrial_pricing.dart';
 import 'package:oxen_energies_client_app/models/estimate.dart';
 import 'package:oxen_energies_client_app/services/industrial_quotation_html.dart';
 
+String _visible(String h) => h.replaceAll(
+    RegExp(r'data:[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+'),
+    'DATA');
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -29,7 +33,7 @@ void main() {
       updatedAt: DateTime(2026, 1, 1),
     );
     final htmlA = await IndustrialQuotationHtml.build(record: a, master: master);
-    expect(htmlA.contains('NaN'), isFalse);
+    expect(_visible(htmlA).contains('NaN'), isFalse);
     expect(htmlA.contains('Infinity'), isFalse);
     expect(RegExp(r'\{\{[A-Z0-9_]+\}\}').allMatches(htmlA), isEmpty);
 
@@ -46,7 +50,7 @@ void main() {
       updatedAt: DateTime(2026, 1, 1),
     );
     final htmlB = await IndustrialQuotationHtml.build(record: b, master: master);
-    expect(htmlB.contains('NaN'), isFalse);
+    expect(_visible(htmlB).contains('NaN'), isFalse);
     expect(htmlB.contains('Infinity'), isFalse);
   });
 
@@ -66,7 +70,7 @@ void main() {
       updatedAt: DateTime(2026, 1, 1),
     );
     final html = await IndustrialQuotationHtml.build(record: r, master: master);
-    expect(html.contains('Page 10 / 10'), isTrue);
-    expect(html.contains('NaN'), isFalse);
+    expect(html.contains('Page 13 / 13'), isTrue);
+    expect(_visible(html).contains('NaN'), isFalse);
   });
 }

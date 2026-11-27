@@ -105,6 +105,11 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   final _pay1Ctrl = TextEditingController(text: '80% Advance');
   final _pay2Ctrl = TextEditingController(text: '20% After Installation');
   final _pay3Ctrl = TextEditingController();
+  final _noteValidityCtrl = TextEditingController();
+  final _noteHeightCtrl = TextEditingController();
+  final _noteWalkwaysCtrl = TextEditingController();
+  final _noteCapacityCtrl = TextEditingController();
+  final _noteCleaningCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -141,6 +146,11 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     _pay1Ctrl.dispose();
     _pay2Ctrl.dispose();
     _pay3Ctrl.dispose();
+    _noteValidityCtrl.dispose();
+    _noteHeightCtrl.dispose();
+    _noteWalkwaysCtrl.dispose();
+    _noteCapacityCtrl.dispose();
+    _noteCleaningCtrl.dispose();
     super.dispose();
   }
 
@@ -187,6 +197,11 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
         _pay1Ctrl.text = ind.paymentTerm1;
         _pay2Ctrl.text = ind.paymentTerm2;
         _pay3Ctrl.text = ind.paymentTerm3;
+        _noteValidityCtrl.text = ind.noteValidity;
+        _noteHeightCtrl.text = ind.noteStructureHeight;
+        _noteWalkwaysCtrl.text = ind.noteWalkways;
+        _noteCapacityCtrl.text = ind.noteFinalCapacity;
+        _noteCleaningCtrl.text = ind.noteCleaning;
       });
     } catch (e) {
       if (!mounted) return;
@@ -429,6 +444,23 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       ..clientGstin = _clientGstinCtrl.text.trim().isEmpty
           ? null
           : _clientGstinCtrl.text.trim()
+      ..industrial = _estimate.industrial.copyWith(
+        noteValidity: _noteValidityCtrl.text.trim().isEmpty
+            ? _estimate.industrial.noteValidity
+            : _noteValidityCtrl.text.trim(),
+        noteStructureHeight: _noteHeightCtrl.text.trim().isEmpty
+            ? _estimate.industrial.noteStructureHeight
+            : _noteHeightCtrl.text.trim(),
+        noteWalkways: _noteWalkwaysCtrl.text.trim().isEmpty
+            ? _estimate.industrial.noteWalkways
+            : _noteWalkwaysCtrl.text.trim(),
+        noteFinalCapacity: _noteCapacityCtrl.text.trim().isEmpty
+            ? _estimate.industrial.noteFinalCapacity
+            : _noteCapacityCtrl.text.trim(),
+        noteCleaning: _noteCleaningCtrl.text.trim().isEmpty
+            ? _estimate.industrial.noteCleaning
+            : _noteCleaningCtrl.text.trim(),
+      )
       ..createdByName = context.read<AuthProvider>().currentUser?.name
       ..createdByRole = context.read<AuthProvider>().currentUser?.role;
 
@@ -1597,6 +1629,53 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                     industrial: ind.copyWith(chargeInterest: true)),
               ),
             ]),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // ── Additional notes ──
+        _indSection(
+          title: 'Additional Notes',
+          subtitle: 'Printed on the commercial offer page',
+          children: [
+            _lbl('1. Offer Validity'),
+            _field(
+              controller: _noteValidityCtrl,
+              hint: 'Offer validity wording',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(noteValidity: v)),
+            ),
+            const SizedBox(height: 10),
+            _lbl('2. Structure Height Consideration'),
+            _field(
+              controller: _noteHeightCtrl,
+              hint: 'Structure height / ground clearance',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(noteStructureHeight: v)),
+            ),
+            const SizedBox(height: 10),
+            _lbl('3. Walkways / Safety Railings'),
+            _field(
+              controller: _noteWalkwaysCtrl,
+              hint: 'Included or not included',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(noteWalkways: v)),
+            ),
+            const SizedBox(height: 10),
+            _lbl('4. Final Capacity Note'),
+            _field(
+              controller: _noteCapacityCtrl,
+              hint: 'Capacity may vary during engineering',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(noteFinalCapacity: v)),
+            ),
+            const SizedBox(height: 10),
+            _lbl('5. Panel Cleaning System / Piping'),
+            _field(
+              controller: _noteCleaningCtrl,
+              hint: 'Included or extra as actual',
+              onChanged: (v) => _setIndustrial(
+                  industrial: ind.copyWith(noteCleaning: v)),
+            ),
           ],
         ),
         const SizedBox(height: 10),

@@ -34,6 +34,13 @@ class IndustrialInputs {
   final String paymentTerm2;
   final String paymentTerm3;
 
+  // ── Additional notes (printed on the commercial offer page, editable) ──
+  final String noteValidity;        // offer validity wording
+  final String noteStructureHeight; // structure height consideration
+  final String noteWalkways;        // walkways / safety railings
+  final String noteFinalCapacity;   // final capacity may vary
+  final String noteCleaning;        // panel cleaning system / piping
+
   // ── Depreciation / tax ──
   final double depreciationPct; // 40 %
   final double taxPct; // 30 %
@@ -83,6 +90,20 @@ class IndustrialInputs {
     this.paymentTerm1 = '80% Advance',
     this.paymentTerm2 = '20% After Installation',
     this.paymentTerm3 = '',
+    this.noteValidity =
+        'This offer is valid for 30 days from the date of this quotation.',
+    this.noteStructureHeight =
+        'Fabrication is considered with 900 mm ground clearance. Any additional '
+            'height requirement will be charged extra as per actual.',
+    this.noteWalkways =
+        'Walkways and safety railings are included as per the scope defined in '
+            'this proposal.',
+    this.noteFinalCapacity =
+        'The final capacity might vary during detailed engineering and '
+            'installation based on site conditions.',
+    this.noteCleaning =
+        'Panel cleaning system and piping are not included and will be charged '
+            'extra as per actual.',
     this.depreciationPct = 40,
     this.taxPct = 30,
     this.depreciationYears = 5,
@@ -142,6 +163,11 @@ class IndustrialInputs {
     String? paymentTerm1,
     String? paymentTerm2,
     String? paymentTerm3,
+    String? noteValidity,
+    String? noteStructureHeight,
+    String? noteWalkways,
+    String? noteFinalCapacity,
+    String? noteCleaning,
     double? depreciationPct,
     double? taxPct,
     int? depreciationYears,
@@ -184,6 +210,11 @@ class IndustrialInputs {
         paymentTerm1: paymentTerm1 ?? this.paymentTerm1,
         paymentTerm2: paymentTerm2 ?? this.paymentTerm2,
         paymentTerm3: paymentTerm3 ?? this.paymentTerm3,
+        noteValidity: noteValidity ?? this.noteValidity,
+        noteStructureHeight: noteStructureHeight ?? this.noteStructureHeight,
+        noteWalkways: noteWalkways ?? this.noteWalkways,
+        noteFinalCapacity: noteFinalCapacity ?? this.noteFinalCapacity,
+        noteCleaning: noteCleaning ?? this.noteCleaning,
         depreciationPct: depreciationPct ?? this.depreciationPct,
         taxPct: taxPct ?? this.taxPct,
         depreciationYears: depreciationYears ?? this.depreciationYears,
@@ -228,6 +259,11 @@ class IndustrialInputs {
         'payment_term_1': paymentTerm1,
         'payment_term_2': paymentTerm2,
         'payment_term_3': paymentTerm3,
+        'note_validity': noteValidity,
+        'note_structure_height': noteStructureHeight,
+        'note_walkways': noteWalkways,
+        'note_final_capacity': noteFinalCapacity,
+        'note_cleaning': noteCleaning,
         'depreciation_pct': depreciationPct,
         'tax_pct': taxPct,
         'depreciation_years': depreciationYears,
@@ -272,6 +308,20 @@ class IndustrialInputs {
         paymentTerm2:
             j['payment_term_2'] as String? ?? '20% After Installation',
         paymentTerm3: j['payment_term_3'] as String? ?? '',
+        noteValidity: j['note_validity'] as String? ??
+            'This offer is valid for 30 days from the date of this quotation.',
+        noteStructureHeight: j['note_structure_height'] as String? ??
+            'Fabrication is considered with 900 mm ground clearance. Any '
+                'additional height requirement will be charged extra as per actual.',
+        noteWalkways: j['note_walkways'] as String? ??
+            'Walkways and safety railings are included as per the scope defined '
+                'in this proposal.',
+        noteFinalCapacity: j['note_final_capacity'] as String? ??
+            'The final capacity might vary during detailed engineering and '
+                'installation based on site conditions.',
+        noteCleaning: j['note_cleaning'] as String? ??
+            'Panel cleaning system and piping are not included and will be '
+                'charged extra as per actual.',
         depreciationPct: (j['depreciation_pct'] as num?)?.toDouble() ?? 40,
         taxPct: (j['tax_pct'] as num?)?.toDouble() ?? 30,
         depreciationYears: (j['depreciation_years'] as num?)?.toInt() ?? 5,

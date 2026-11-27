@@ -31,7 +31,7 @@ class ProposalPdf {
   static Future<Uint8List> generate(SolarProposalData data) async {
     final logo = data.logoImage ?? await _asset('assets/images/logo.png');
     final hero =
-        data.heroImage ?? await _asset('assets/images/hero_installation.jpg');
+        data.heroImage ?? await _asset('assets/images/hero_main.png');
 
     String panelAsset;
     switch (data.panelCount) {
