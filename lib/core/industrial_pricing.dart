@@ -116,6 +116,14 @@ class IndustrialInputs {
   /// AC capacity in kW from inverters.
   double get acKw => inverterKw * inverterQty;
 
+  /// DC / AC ratio. A healthy plant is ~1.0–1.3; below 1.0 means the inverter
+  /// is oversized for the array and the price/generation figures will be wrong.
+  double get dcAcRatio => acKw > 0 ? dcKw / acKw : 0;
+
+  /// Number of modules needed to reach [targetKw] of DC capacity.
+  static int modulesForTargetKw(double targetKw, int moduleWp) =>
+      moduleWp > 0 ? (targetKw * 1000 / moduleWp).round() : 0;
+
   IndustrialInputs copyWith({
     String? roofType,
     String? phase,

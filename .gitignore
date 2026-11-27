@@ -55,3 +55,7 @@ ios/Runner/GoogleService-Info.plist
 .env
 .env.*
 
+
+# Generated client quotations (output artifacts, not source)
+OxenEnergies_Quotation_*.html
+

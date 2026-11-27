@@ -98,6 +98,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   final _subsidyCtrl = TextEditingController();
   final _extraKgCtrl = TextEditingController();
   final _pgvclCtrl = TextEditingController();
+  double? _targetKw; // industrial "quick set" capacity
   final _projectTitleCtrl = TextEditingController();
   final _siteAddressCtrl = TextEditingController();
   final _clientGstinCtrl = TextEditingController();
@@ -1220,7 +1221,54 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
           const SizedBox(width: 8),
           _capBadge('AC', '${res.acKw.toStringAsFixed(2)} kW'),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
+        _lbl('System Size (quick set)', required: true),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final kw in const [3, 5, 10, 25, 50, 100, 150, 180, 200, 300])
+              _kwChip(kw),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            flex: 3,
+            child: _IndField(
+              value: _targetKw,
+              suffix: 'kW DC',
+              decimal: true,
+              hint: 'Type any capacity',
+              onChanged: (v) => setState(() => _targetKw = v),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: GestureDetector(
+              onTap: () => _applyTargetKw(_targetKw),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(colors: [_gold, _goldLight]),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Text('Set Size',
+                      style: _th(12, FontWeight.w800, _navyDark)),
+                ),
+              ),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Text(
+          'Sets the module quantity from your chosen DC capacity '
+          '(rounded to whole modules).',
+          style: _t(10, FontWeight.w500, _labelMuted, h: 1.35),
+        ),
+        const SizedBox(height: 14),
         _lbl('Solar Module'),
         Row(children: [
           Expanded(
@@ -1229,8 +1277,10 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               value: ind.moduleWp,
               suffix: 'Wp',
               hint: 'Module Wp',
-              onChanged: (v) =>
-                  _setIndustrial(industrial: ind.copyWith(moduleWp: v?.round() ?? 0)),
+              onChanged: (v) {
+                _setIndustrial(
+                    industrial: ind.copyWith(moduleWp: v?.round() ?? 0));
+              },
             ),
           ),
           const SizedBox(width: 8),
@@ -1240,13 +1290,20 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               value: ind.moduleQty,
               suffix: 'Nos',
               hint: 'Qty',
-              onChanged: (v) =>
-                  _setIndustrial(industrial: ind.copyWith(moduleQty: v?.round() ?? 0)),
+              onChanged: (v) {
+                _setIndustrial(
+                    industrial: ind.copyWith(moduleQty: v?.round() ?? 0));
+              },
             ),
           ),
           const SizedBox(width: 8),
           _capBadge('DC', '${res.dcKw.toStringAsFixed(2)} kW'),
         ]),
+        if (ind.dcKw > 0 && ind.acKw > 0) ...[
+          const SizedBox(height: 6),
+          _dcAcHint(res),
+        ],
+
         const SizedBox(height: 14),
         _lbl('Price Per Watt (ex-GST)', required: true),
         _IndField(
@@ -1609,6 +1666,76 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       _estimate.clientType = 'business';
       _estimate.systemId = null;
     });
+  }
+
+  Widget _kwChip(int kw) {
+    final selected = _estimate.industrial.dcKw.round() == kw;
+    return GestureDetector(
+      onTap: () {
+        _targetKw = kw.toDouble();
+        _applyTargetKw(kw.toDouble());
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? _navy : _bgSky,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: selected ? _navy : _borderSky),
+        ),
+        child: Text('$kw kW',
+            style: _t(12, FontWeight.w700, selected ? Colors.white : _navy)),
+      ),
+    );
+  }
+
+  /// Sets the module count so that `moduleWp x qty` is closest to
+  /// `targetKw x 1000`.
+  void _applyTargetKw(double? targetKw) {
+    final ind = _estimate.industrial;
+    if (targetKw == null || targetKw <= 0 || ind.moduleWp <= 0) {
+      _snack('Choose a capacity and a module Wp first');
+      return;
+    }
+    final qty = IndustrialInputs.modulesForTargetKw(targetKw, ind.moduleWp);
+    if (qty <= 0) {
+      _snack('Could not compute modules for ${targetKw.toStringAsFixed(1)} kW');
+      return;
+    }
+    _setIndustrial(industrial: ind.copyWith(moduleQty: qty));
+    _targetKw = targetKw;
+  }
+
+  /// Warns when the DC/AC ratio is outside the healthy 1.0-1.3 band, which is
+  /// the usual cause of "my 180 kW quote came out as 99 kW".
+  Widget _dcAcHint(IndustrialResult res) {
+    final ratio = (res.acKw > 0) ? res.dcKw / res.acKw : 0.0;
+    final ok = ratio >= 1.0 && ratio <= 1.3;
+    final color = ok ? const Color(0xFF067647) : const Color(0xFFB54708);
+    final bg = ok ? const Color(0xFFECFDF3) : const Color(0xFFFFFAEB);
+    final border = ok ? const Color(0xFFA6F4C5) : const Color(0xFFF5D98F);
+    final msg = ok
+        ? 'DC/AC ratio ${ratio.toStringAsFixed(2)} — healthy.'
+        : ratio < 1.0
+            ? 'DC/AC ratio ${ratio.toStringAsFixed(2)} — inverter is larger than '
+                'the array. Increase module quantity or reduce inverter size.'
+            : 'DC/AC ratio ${ratio.toStringAsFixed(2)} — over 1.3. Check module '
+                'and inverter sizing.';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: border),
+      ),
+      child: Row(children: [
+        Icon(ok ? Icons.check_circle_outline : Icons.warning_amber_rounded,
+            size: 15, color: color),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text(msg, style: _t(10.5, FontWeight.w600, color, h: 1.35)),
+        ),
+      ]),
+    );
   }
 
   void _setIndustrial({required IndustrialInputs industrial}) {
