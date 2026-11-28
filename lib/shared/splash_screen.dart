@@ -78,33 +78,25 @@ class _SplashScreenState extends State<SplashScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Official Oxen Energies logo in a gold ring
+                          // Official Oxen Energies logo — original artwork
+                          // on its own white plate (as supplied by the client).
                           Container(
-                            width: 152,
-                            height: 152,
-                            padding: const EdgeInsets.all(4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 26, vertical: 18),
                             decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Color(0xFFFFD54F),
-                                  Color(0xFFFFE082),
-                                  Color(0xFFFFB300),
-                                ],
-                              ),
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22),
                               boxShadow: [
                                 BoxShadow(
-                                  color: GSColors.gold500.withValues(alpha: 0.5),
-                                  blurRadius: 30,
-                                  spreadRadius: 2,
+                                  color: Colors.black.withValues(alpha: 0.18),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 8),
                                 ),
                               ],
                             ),
                             child: Image.asset(
-                              'assets/images/logo_white.png',
-                              height: 54,
+                              'assets/images/logo.png',
+                              width: 172,
                               fit: BoxFit.contain,
                             ),
                           ),

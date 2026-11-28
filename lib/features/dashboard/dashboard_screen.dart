@@ -115,26 +115,20 @@ class DashboardScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  // Logo badge
+                  // Official Oxen Energies logo on a white chip
                   Container(
-                    width: 44,
-                    height: 44,
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFFF9B417), Color(0xFFFFCA28), Color(0xFFFFE082)],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                            color: Color(0x40F9B417), blurRadius: 12, spreadRadius: 1),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x33000000), blurRadius: 8),
                       ],
                     ),
                     child: Image.asset(
-                      'assets/images/logo_white.png',
-                      height: 30,
+                      'assets/images/logo.png',
+                      width: 62,
                       fit: BoxFit.contain,
                     ),
                   ),

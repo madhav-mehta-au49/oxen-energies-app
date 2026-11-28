@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -8,7 +8,7 @@ import '../../core/widgets/solar_visuals.dart';
 import '../../providers/auth_provider.dart';
 import '../../shared/main_shell.dart';
 
-/// Login screen â€” exact "Sunrise over the rooftop" design:
+/// Login screen — exact "Sunrise over the rooftop" design:
 /// sky gradient + PV mesh + glass card with email/password + gold sign-in.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -125,14 +125,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         Row(
                           children: [
                             Container(
-                              width: 32,
-                              height: 32,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                image: DecorationImage(
-                                  image: AssetImage('assets/images/logo.png'),
-                                  fit: BoxFit.cover,
-                                ),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Image.asset(
+                                'assets/images/logo.png',
+                                width: 74,
+                                fit: BoxFit.contain,
                               ),
                             ),
                             const SizedBox(width: 10),
