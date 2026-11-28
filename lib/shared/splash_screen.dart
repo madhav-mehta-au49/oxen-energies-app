@@ -102,11 +102,10 @@ class _SplashScreenState extends State<SplashScreen> {
                                 ),
                               ],
                             ),
-                            child: ClipOval(
-                              child: Image.asset(
-                                'assets/images/logo.jpg',
-                                fit: BoxFit.cover,
-                              ),
+                            child: Image.asset(
+                              'assets/images/logo_white.png',
+                              height: 54,
+                              fit: BoxFit.contain,
                             ),
                           ),
                           const SizedBox(height: 20),

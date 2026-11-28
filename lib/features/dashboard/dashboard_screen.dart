@@ -132,19 +132,10 @@ class DashboardScreen extends StatelessWidget {
                             color: Color(0x40F9B417), blurRadius: 12, spreadRadius: 1),
                       ],
                     ),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color(0xFF050E26),
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/images/logo.jpg',
-                          width: 40,
-                          height: 40,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
+                    child: Image.asset(
+                      'assets/images/logo_white.png',
+                      height: 30,
+                      fit: BoxFit.contain,
                     ),
                   ),
                   const SizedBox(width: 12),

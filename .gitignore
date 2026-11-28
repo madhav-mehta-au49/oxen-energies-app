@@ -59,3 +59,7 @@ ios/Runner/GoogleService-Info.plist
 # Generated client quotations (output artifacts, not source)
 OxenEnergies_Quotation_*.html
 
+
+# Generated sample quotation
+SAMPLE_Industrial_*.html
+

@@ -45,8 +45,25 @@ class IndustrialQuotationHtml {
         await _img('assets/images/hero_structure.jpg', 'image/jpeg');
     tokens['HERO_CO2'] = await _img('assets/images/co2_hero.jpg', 'image/jpeg');
     tokens['CO2_HERO'] = tokens['HERO_CO2']!;
-    tokens['CO2_GRAPHICS'] =
-        await _img('assets/images/co2_graphics.jpg', 'image/jpeg');
+    // Cover collage + environmental icons (client-supplied artwork).
+    tokens['COVER_COLLAGE'] =
+        await _img('assets/images/cover_collage.jpg', 'image/jpeg');
+    tokens['ENV_HERO'] = await _img('assets/images/env_hero.jpg', 'image/jpeg');
+    tokens['ENV_CO2'] = await _img('assets/images/env_co2_offset.png', 'image/png');
+    tokens['ENV_TREE'] =
+        await _img('assets/images/env_tree_illustration_new.png', 'image/png');
+    tokens['ENV_CAR'] =
+        await _img('assets/images/env_car_illustration_new.png', 'image/png');
+    tokens['ENV_CAPACITY'] =
+        await _img('assets/images/env_solar_plan_capacity.png', 'image/png');
+    tokens['ENV_GENERATION'] =
+        await _img('assets/images/env_annual_generation.png', 'image/png');
+    tokens['ENV_GRID'] =
+        await _img('assets/images/env_grid_emission_factor.png', 'image/png');
+    tokens['ENV_LIFE'] =
+        await _img('assets/images/env_systum_lifespan.png', 'image/png');
+    tokens['ENV_LIFETIME'] =
+        await _img('assets/images/env_lifetime_co2_avoided.png', 'image/png');
 
     // ── Client / project ──
     final clientName = (e.companyName ?? '').trim().isNotEmpty
@@ -152,6 +169,7 @@ class IndustrialQuotationHtml {
     tokens['CO2_LIFETIME_TONNES'] = _inr(res.co2LifetimeTonnes);
     tokens['CO2_TREES'] = _inr(res.co2Trees);
     tokens['CO2_CARS'] = _inr(res.co2Cars);
+    tokens['CO2_CHART'] = _co2Chart(res, ind);
 
     // ── Terms / company ──
     final terms = [ind.paymentTerm1, ind.paymentTerm2, ind.paymentTerm3]
@@ -257,6 +275,55 @@ class IndustrialQuotationHtml {
   }
 
   // ── Assets ──────────────────────────────────────────────────────────────
+
+
+  /// Cumulative CO₂ avoided bar+line chart (inline SVG, no JS needed so it
+  /// renders in the HTML→PDF converter).
+  static String _co2Chart(IndustrialResult res, IndustrialInputs ind) {
+    final total = res.co2LifetimeTonnes;
+    final years = ind.co2LifespanYears > 0 ? ind.co2LifespanYears : 25;
+    final marks = <int>[1, years ~/ 5, years * 2 ~/ 5, years * 3 ~/ 5,
+        years * 4 ~/ 5, years];
+    const w = 480.0, h = 300.0, l = 62.0, r = 14.0, t = 30.0, b = 34.0;
+    final pw = w - l - r, ph = h - t - b;
+    final max = total <= 0 ? 1.0 : total;
+    final sb = StringBuffer();
+    sb.write('<svg viewBox="0 0 $w $h" style="font-family:Inter,Arial,sans-serif">'
+        '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" stop-color="#a6d878"/><stop offset="1" stop-color="#55a22f"/>'
+        '</linearGradient></defs>');
+    for (var i = 0; i <= 4; i++) {
+      final v = max / 4 * i;
+      final y = t + ph - (v / max) * ph;
+      sb.write('<line x1="$l" y1="${y.toStringAsFixed(1)}" x2="${w - r}" '
+          'y2="${y.toStringAsFixed(1)}" stroke="#eef1f5"/>');
+      sb.write('<text x="${l - 6}" y="${(y + 3).toStringAsFixed(1)}" font-size="10" '
+          'text-anchor="end" fill="#475569">${_inr(v)}</text>');
+    }
+    final step = pw / (marks.length - 1);
+    final pts = <List<double>>[];
+    for (var i = 0; i < marks.length; i++) {
+      final val = total * marks[i] / years;
+      final x = l + step * i;
+      final y = t + ph - (val / max) * ph;
+      final bw = 22.0;
+      sb.write('<rect x="${(x - bw / 2).toStringAsFixed(1)}" y="${y.toStringAsFixed(1)}" '
+          'width="$bw" height="${(t + ph - y).toStringAsFixed(1)}" fill="url(#bg)"/>');
+      sb.write('<text x="${x.toStringAsFixed(1)}" y="${(t + ph + 16).toStringAsFixed(1)}" '
+          'font-size="10" text-anchor="middle" fill="#475569">Yr ${marks[i]}</text>');
+      pts.add([x, y]);
+    }
+    final poly = ['${l},${t + ph}']
+      ..addAll(pts.map((p) => '${p[0].toStringAsFixed(1)},${p[1].toStringAsFixed(1)}'));
+    sb.write('<polyline points="${poly.join(' ')}" fill="none" stroke="#1f6b17" '
+        'stroke-width="2.2"/>');
+    for (final p in pts) {
+      sb.write('<circle cx="${p[0].toStringAsFixed(1)}" cy="${p[1].toStringAsFixed(1)}" '
+          'r="3.4" fill="#2f8a2a" stroke="#fff" stroke-width="1.4"/>');
+    }
+    sb.write('</svg>');
+    return sb.toString();
+  }
 
   /// Short place label for the cover (last comma-separated part).
   static String _shortPlace(String site) {

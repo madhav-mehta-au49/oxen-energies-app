@@ -54,6 +54,10 @@ void main() {
       inverterKw: 150,
       inverterQty: 1,
       pricePerWatt: 23.10,
+      gedaCharge: 15340,
+      pgvclCharge: 350000,
+      meterCharge: 81600,
+      stampCharge: 300,
     );
     final r = IndustrialPricing.compute(i);
 

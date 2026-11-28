@@ -53,6 +53,16 @@ flutter:
     - assets/images/co2_graphics.jpg
     - assets/images/oxen_logo.png
     - assets/images/oxen_app_icon.png
+    - assets/images/cover_collage.jpg
+    - assets/images/env_hero.jpg
+    - assets/images/env_co2_offset.png
+    - assets/images/env_tree_illustration_new.png
+    - assets/images/env_car_illustration_new.png
+    - assets/images/env_solar_plan_capacity.png
+    - assets/images/env_annual_generation.png
+    - assets/images/env_grid_emission_factor.png
+    - assets/images/env_systum_lifespan.png
+    - assets/images/env_lifetime_co2_avoided.png
     - assets/images/logo.jpg
     - assets/images/logo.png
     - assets/images/logo_white.png

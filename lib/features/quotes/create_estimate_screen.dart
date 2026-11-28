@@ -1728,19 +1728,9 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     );
   }
 
-  /// Switches the quote to a business / industrial quote, seeding a usable
-  /// starting configuration (50 kW inverter, 84 × 600 Wp modules = 50.4 kWp)
-  /// the first time so the form is not blank.
+  /// Switches the quote to a business / industrial quote. Everything starts
+  /// blank: no capacity, no price, no charges are ever pre-filled.
   void _selectBusiness() {
-    if (_estimate.industrial.dcKw <= 0) {
-      _setIndustrial(
-          industrial: _estimate.industrial.copyWith(
-        inverterKw: 50,
-        inverterQty: 1,
-        moduleWp: 600,
-        moduleQty: 84,
-      ));
-    }
     setState(() {
       _estimate.clientType = 'business';
       _estimate.systemId = null;
