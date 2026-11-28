@@ -78,45 +78,30 @@ class _SplashScreenState extends State<SplashScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Official Oxen Energies logo — original artwork
-                          // on its own white plate (as supplied by the client).
+                          // Official Oxen Energies wordmark (2.82:1).
+                          // Sized by width so the artwork is never squashed,
+                          // on a plain white plate instead of a ring.
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 26, vertical: 18),
+                                horizontal: 30, vertical: 16),
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(22),
+                              borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.18),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 8),
+                                  color: Colors.black.withValues(alpha: 0.20),
+                                  blurRadius: 28,
+                                  offset: const Offset(0, 10),
                                 ),
                               ],
                             ),
                             child: Image.asset(
                               'assets/images/logo.png',
-                              width: 172,
+                              width: 230,
                               fit: BoxFit.contain,
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          // Brand identity
-                          RichText(
-                            text: TextSpan(
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 30,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                letterSpacing: -0.5,
-                              ),
-                              children: [
-                                const TextSpan(text: 'Oxen Energies'),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 18),
                           Text('CLIENT MANAGEMENT SYSTEM',
                               style: TextStyle(
                                 fontFamily: 'Inter',
@@ -125,6 +110,7 @@ class _SplashScreenState extends State<SplashScreen> {
                                 letterSpacing: 1.5,
                                 color: Colors.white.withValues(alpha: 0.85),
                               )),
+                          const SizedBox(height: 16),
                           const SizedBox(height: 16),
                           // Gold→green energy conduit line
                           Row(

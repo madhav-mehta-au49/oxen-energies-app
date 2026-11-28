@@ -115,10 +115,10 @@ class DashboardScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  // Official Oxen Energies logo on a white chip
+                  // Official Oxen Energies wordmark (2.82:1) on a white chip
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 6),
+                        horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
@@ -128,7 +128,7 @@ class DashboardScreen extends StatelessWidget {
                     ),
                     child: Image.asset(
                       'assets/images/logo.png',
-                      width: 62,
+                      width: 96,
                       fit: BoxFit.contain,
                     ),
                   ),

@@ -126,24 +126,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 5),
+                                  horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Image.asset(
                                 'assets/images/logo.png',
-                                width: 74,
+                                width: 112,
                                 fit: BoxFit.contain,
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            const Text('Oxen Energies',
-                                style: TextStyle(
-                                    fontFamily: 'Outfit',
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
-                                    color: Colors.white)),
                           ],
                         ),
                       ],
@@ -172,30 +165,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // 1. Gold sun logo badge
+                                // 1. Oxen Energies wordmark (2.82:1)
                                 Center(
-                                  child: Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: const LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [Color(0xFFFFB74D), Color(0xFFFFE082)],
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: GSColors.gold500.withValues(alpha: 0.5),
-                                          blurRadius: 14,
-                                          spreadRadius: 1,
-                                        ),
-                                      ],
-                                    ),
-                                    child: const Icon(Icons.wb_sunny_rounded,
-                                        color: GSColors.navy900, size: 26),
+                                  child: Image.asset(
+                                    'assets/images/logo.png',
+                                    width: 196,
+                                    fit: BoxFit.contain,
                                   ),
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 18),
                                 // 2. Headline
                                 const Text(
                                   'Welcome to Oxen Energies',
