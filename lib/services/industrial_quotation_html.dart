@@ -34,8 +34,10 @@ class IndustrialQuotationHtml {
     final tokens = <String, String>{};
 
     // ── Images ──
-    // Inner-page headers sit on white -> use the client's original artwork.
-    tokens['LOGO'] = await _img('assets/images/oxen_app_icon.png', 'image/png');
+    // Trimmed wordmark (819x290, ~2.82:1) so it fills the header band.
+    // Do NOT use oxen_app_icon.png here: it is a 1024px square with white
+    // padding, which shrinks the wordmark to a fraction of the box.
+    tokens['LOGO'] = await _img('assets/images/logo.png', 'image/png');
     tokens['LOGO_WHITE'] = await _img('assets/images/logo_white.png', 'image/png');
     tokens['DIAGRAM_IMAGE'] =
         await _img('assets/images/diagram_print.png', 'image/png');
