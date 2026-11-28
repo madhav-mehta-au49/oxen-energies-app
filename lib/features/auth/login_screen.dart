@@ -116,32 +116,8 @@ class _LoginScreenState extends State<LoginScreen> {
             SafeArea(
               child: Column(
                 children: [
-                  // Top brand header
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Image.asset(
-                                'assets/images/logo.png',
-                                width: 112,
-                                fit: BoxFit.contain,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                  // (Brand logo lives inside the form card below — no
+                  //  duplicate in the top corner.)
                   // Centered glass card
                   Expanded(
                     child: Padding(
@@ -169,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 Center(
                                   child: Image.asset(
                                     'assets/images/logo.png',
-                                    width: 196,
+                                    width: 150,
                                     fit: BoxFit.contain,
                                   ),
                                 ),

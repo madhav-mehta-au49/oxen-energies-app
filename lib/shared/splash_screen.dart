@@ -83,7 +83,7 @@ class _SplashScreenState extends State<SplashScreen> {
                           // on a plain white plate instead of a ring.
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 30, vertical: 16),
+                                horizontal: 20, vertical: 12),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(16),
@@ -97,7 +97,7 @@ class _SplashScreenState extends State<SplashScreen> {
                             ),
                             child: Image.asset(
                               'assets/images/logo.png',
-                              width: 230,
+                              width: 150,
                               fit: BoxFit.contain,
                             ),
                           ),

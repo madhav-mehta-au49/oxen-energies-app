@@ -128,7 +128,7 @@ class DashboardScreen extends StatelessWidget {
                     ),
                     child: Image.asset(
                       'assets/images/logo.png',
-                      width: 96,
+                      width: 66,
                       fit: BoxFit.contain,
                     ),
                   ),
