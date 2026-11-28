@@ -115,46 +115,22 @@ class DashboardScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  // Official Oxen Energies wordmark (2.82:1) on a white chip
+                  // Brand chip on the left; greeting sits on its own line
+                  // below so the wordmark never squeezes it.
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
+                        horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: const [
-                        BoxShadow(color: Color(0x33000000), blurRadius: 8),
-                      ],
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Image.asset(
                       'assets/images/logo.png',
-                      width: 66,
+                      width: 58,
                       fit: BoxFit.contain,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('$greeting, $firstName',
-                            style: const TextStyle(
-                              fontFamily: 'Outfit',
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                              letterSpacing: -0.3,
-                            )),
-                        Text('$role • Oxen Energies',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.3,
-                              color: Colors.white.withValues(alpha: 0.75),
-                            )),
-                      ],
-                    ),
-                  ),
+                  const Spacer(),
                   // Refresh
                   _roundIconButton(
                     icon: Icons.refresh_rounded,
@@ -201,6 +177,32 @@ class DashboardScreen extends StatelessWidget {
                         ),
                     ],
                   ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('$greeting, $firstName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: -0.3,
+                      )),
+                  const SizedBox(height: 2),
+                  Text('$role • Oxen Energies',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.3,
+                        color: Colors.white.withValues(alpha: 0.75),
+                      )),
                 ],
               ),
               const SizedBox(height: 12),

@@ -461,7 +461,9 @@ class GSUsers {
   static const coFounderUid = 'owner_bipin';
 
   static const founderEmail = 'oxenenergies@gmail.com';
-  static const coFounderEmail = 'oxenenergies@gmail.com';
+  // Co-founder uses a separate address; leaving it equal to the founder's
+  // made every login resolve to Co-Founder.
+  static const coFounderEmail = 'oxenenergies.cofounder@gmail.com';
   static const founderPhone = '9978679955';
   static const coFounderPhone = '8866699444';
   static const whatsappNumber = '919978679955';
