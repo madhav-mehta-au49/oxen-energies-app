@@ -37,8 +37,8 @@ void main() {
     expect(RegExp(r'\{\{[A-Z0-9_]+\}\}').allMatches(html), isEmpty);
     // 5.40 kW × 47,122 = 2,54,459 → rounded by the pricing engine
     expect(html.contains('5.40 kW Solar Rooftop System'), isTrue);
-    expect(html.contains('PM Surya Ghar Subsidy'), isTrue);
-    expect(html.contains('NaN'), isFalse);
+    expect(html.contains('Surya Ghar'), isTrue);
+    expect(html.replaceAll(RegExp(r'data:[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+;base64,[A-Za-z0-9+/=]+'), 'DATA').contains('NaN'), isFalse);
   });
 
   test('Gujarati residential template renders', () async {

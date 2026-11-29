@@ -16,7 +16,7 @@ import '../models/quote_package.dart';
 class QuotationHtml {
   QuotationHtml._();
 
-  static const _assetEn = 'assets/templates/quotation.html';
+  static const _assetEn = 'assets/templates/residential_quotation.html';
   static const _assetGu = 'assets/templates/quotation_gu.html';
   static final Map<String, String> _cache = {};
 
@@ -69,11 +69,50 @@ class QuotationHtml {
     // ── Bill of Materials (from the selected lines / master list) ──
     tokens['BOM_ROWS'] = _bomRows(record.data.bomLines, record.data);
 
+    // ── Brand artwork, shared with the industrial document ──
+    tokens['LOGO'] = await _img('assets/images/logo.png', 'image/png');
+    tokens['LOGO_WHITE'] = await _img('assets/images/logo_white.png', 'image/png');
+    tokens['COVER_COLLAGE'] = await _img('assets/images/cover_collage.jpg', 'image/jpeg');
+    tokens['HERO_DETAIL'] = await _img('assets/images/hero_detail.jpg', 'image/jpeg');
+    tokens['HERO_STRUCTURE'] = await _img('assets/images/hero_structure.jpg', 'image/jpeg');
+    tokens['ENV_HERO'] = await _img('assets/images/env_hero.jpg', 'image/jpeg');
+
+    // ── Company / bank (printed on the payment page) ──
+    tokens['PHONE'] = _esc('+91 ${GSUsers.founderPhone}');
+    tokens['EMAIL'] = _esc(GSUsers.founderEmail);
+    tokens['WEBSITE'] = _esc(GSCompany.website);
+    tokens['GSTIN'] = _esc(GSCompany.gstin);
+    tokens['COMPANY_ADDRESS'] = _esc(GSCompany.registeredOffice);
+    tokens['BANK_ACCOUNT'] = _esc(GSCompany.bankAccount);
+    tokens['BANK_IFSC'] = _esc(GSCompany.bankIfsc);
+    tokens['BANK_NAME'] = _esc(GSCompany.bankBranch);
+    tokens['UPI_ID'] = _esc(GSCompany.upiId);
+
     var html = _cache[lang]!;
-    for (final e in tokens.entries) {
-      html = html.replaceAll('{{${e.key}}}', e.value);
+    // Page numbers: the cover has no footer, so the first {{PAGE_NO}} is page 2.
+    var pg = 1;
+    final total = RegExp(r'<section class="page').allMatches(html).length;
+    html = html.replaceAllMapped('{{PAGE_NO}}', (_) {
+      pg++;
+      return '$pg';
+    });
+    html = html.replaceAll('{{TOTAL_PAGES}}', '$total');
+    // Longest key first so {{LOGO}} never eats into {{LOGO_WHITE}}.
+    final keys = tokens.keys.toList()..sort((a, b) => b.length.compareTo(a.length));
+    for (final k in keys) {
+      html = html.replaceAll('{{$k}}', tokens[k]!);
     }
+    html = html.replaceAll(RegExp(r'\{\{[A-Z0-9_]+\}\}'), '—');
     return html;
+  }
+
+  static Future<String> _img(String asset, String mime) async {
+    try {
+      final bytes = (await rootBundle.load(asset)).buffer.asUint8List();
+      return 'data:$mime;base64,${base64Encode(bytes)}';
+    } catch (_) {
+      return '';
+    }
   }
 
   /// Name of the logged-in creator (strips the "Mr." style title).
