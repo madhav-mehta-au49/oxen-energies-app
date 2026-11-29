@@ -17,7 +17,7 @@ class QuotationHtml {
   QuotationHtml._();
 
   static const _assetEn = 'assets/templates/residential_quotation.html';
-  static const _assetGu = 'assets/templates/quotation_gu.html';
+  static const _assetGu = 'assets/templates/residential_quotation_gu.html';
   static final Map<String, String> _cache = {};
 
   /// Packages snapshot (id → package) so the quotation can resolve a
