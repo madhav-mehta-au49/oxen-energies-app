@@ -2,6 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ---------------------------------------------------------------
+    // Admin (the Flutter app) — full access to everything.
+    // ---------------------------------------------------------------
     function isAllowed() {
       return request.auth != null &&
         request.auth.token.email in [
@@ -9,8 +12,48 @@ service cloud.firestore {
         ];
     }
 
+    // A public lead must look exactly like the website's submission:
+    // source "Website", status "new", and a bounded payload.
+    function isPublicLead() {
+      return request.resource.data.source == 'Website'
+        && request.resource.data.status == 'new'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 10
+        && request.resource.data.phone.size() <= 15
+        && request.resource.data.keys().hasOnly([
+             'id','name','phone','altPhone','area','village','city',
+             'propertyType','monthlyBill','preferredPackage','source',
+             'status','ownerUid','notes','createdAt','updatedAt'
+           ]);
+    }
+
+    // ---------------------------------------------------------------
+    // PUBLIC data — safe for anonymous website visitors.
+    //   packages : the price list shown on the website AND used by the
+    //              app to build quotations. Read-only in public.
+    //   leads    : the website quote form may create a lead but never
+    //              read other people's submissions.
+    // ---------------------------------------------------------------
+    match /packages/{id} {
+      allow read: if true;
+      allow write: if isAllowed();
+    }
+
+    // The website quote form writes new leads directly into `clients` so they
+    // show up in the app's client list. Anonymous visitors may CREATE only;
+    // they can never read or modify an existing client.
+    match /clients/{id} {
+      allow create: if isPublicLead();
+      allow read, update, delete: if isAllowed();
+    }
+
+    // ---------------------------------------------------------------
+    // PRIVATE business data — admin only, never public.
+    // ---------------------------------------------------------------
     match /users/{uid}          { allow read, write: if isAllowed(); }
-    match /clients/{id}         { allow read, write: if isAllowed(); }
     match /estimates/{id}       { allow read, write: if isAllowed(); }
     match /followUps/{id}       { allow read, write: if isAllowed(); }
     match /quotes/{id}          { allow read, write: if isAllowed(); }
@@ -18,6 +61,5 @@ service cloud.firestore {
     match /installations/{id}   { allow read, write: if isAllowed(); }
     match /settings/{id}        { allow read, write: if isAllowed(); }
     match /counters/{id}        { allow read, write: if isAllowed(); }
-    match /packages/{id}        { allow read, write: if isAllowed(); }
   }
 }
