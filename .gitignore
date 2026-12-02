@@ -65,3 +65,6 @@ SAMPLE_Industrial_*.html
 
 # Generated sample quotations
 SAMPLE_Residential_*.html
+
+# Local-only: keystore password
+KEYSTORE-CREDENTIALS.txt
