@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/solar_visuals.dart';
+import '../../features/clients/client_list_screen.dart';
 import '../../features/followups/add_follow_up_screen.dart';
 import '../../features/followups/followup_screen.dart';
 import '../../features/installations/installation_screen.dart';
@@ -296,9 +297,10 @@ class DashboardScreen extends StatelessWidget {
           GSColors.gold500,
           overdue > 0 ? '$overdue overdue' : 'On track',
           _StatStyle.gold),
-      (Icons.request_quote_rounded, 'Pending Quotes', '${stats.pendingQuotes}',
+      (Icons.request_quote_rounded, 'Quoted Clients',
+          '${dataHub.clients.where((c) => c.status == 'quoted').length}',
           GSColors.blue500,
-          stats.pendingQuotes > 0 ? 'Awaiting reply' : 'None pending',
+          'Tap to view clients',
           _StatStyle.solid),
       (Icons.verified_rounded, 'Installed Plants', '${stats.installed}',
           GSColors.green600, '$installedPct% of $total', _StatStyle.green),
@@ -316,7 +318,13 @@ class DashboardScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _StatCard(item: items[2])),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const ClientListScreen())),
+                child: _StatCard(item: items[2]),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(child: _StatCard(item: items[3])),
           ],

@@ -61,7 +61,8 @@ void main() {
     // "Payment Terms" appears once in the terms table; the bank page now only
     // repeats the *schedule row*, not the heading.
     expect(RegExp('Terms &amp; Conditions').allMatches(html).length, 1);
-    expect(RegExp('Warranty Terms').allMatches(html).length, 1);
+    expect(RegExp('System Warranty Details').allMatches(html).length, 1);
+    expect(html.contains('>Warranty Terms<'), isFalse);
   });
 
   test('5: page order matches the client list', () async {
@@ -72,7 +73,6 @@ void main() {
       'Graphical Representation',
       'Commercial Offer',
       'Terms &amp; Conditions',
-      'Warranty Terms',
       'Documents Required',
       'Company Address &amp; Bank Details',
     ];
@@ -104,10 +104,10 @@ void main() {
     expect(page.contains('Scan to pay via UPI'), isTrue);
   });
 
-  test('page count is 12 with one footer per inner page', () async {
+  test('page count is 11 with one footer per inner page', () async {
     final html = await build();
-    expect(RegExp(r'<section class="page').allMatches(html).length, 12);
-    expect(RegExp(r'class="pfoot"').allMatches(html).length, 11);
+    expect(RegExp(r'<section class="page').allMatches(html).length, 11);
+    expect(RegExp(r'class="pfoot"').allMatches(html).length, 10);
     expect(RegExp(r'\{\{[A-Z0-9_]+\}\}').allMatches(html), isEmpty);
   });
 }

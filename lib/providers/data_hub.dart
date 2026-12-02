@@ -523,15 +523,106 @@ class DataHub extends ChangeNotifier {
 
   Future<EstimateRecord> addEstimate(EstimateModel estimate) async {
     _lastLocalWrite = DateTime.now();
-    return _fire.saveEstimate(estimate); // the listener refreshes _estimates
+    final record = await _fire.saveEstimate(estimate);
+    // Every quotation also registers the customer in the client list.
+    await syncClientFromEstimate(estimate);
+    return record;
+  }
+
+  /// Creates or updates a client record from a quotation.
+  ///
+  /// Dedupe key = normalised 10-digit phone. If the customer already exists
+  /// (matched by phone) the existing record is updated instead of adding a
+  /// duplicate row; the client's stage is promoted to `quoted`.
+  Future<ClientModel?> syncClientFromEstimate(EstimateModel e) async {
+    final phone = _normalisePhone(e.mobileNumber);
+    if (phone.isEmpty) return null;
+
+    final name = (e.clientType == 'business'
+            ? (e.companyName?.trim().isNotEmpty == true
+                ? e.companyName!.trim()
+                : e.leadName.trim())
+            : e.leadName.trim());
+    if (name.isEmpty) return null;
+
+    ClientModel? existing;
+    for (final c in _clients) {
+      if (_normalisePhone(c.phone) == phone) {
+        existing = c;
+        break;
+      }
+    }
+    final now = DateTime.now();
+
+    // Only move the stage forward: never downgrade an installed/lost client.
+
+    final client = ClientModel(
+      id: existing?.id ?? _newId(),
+      name: name,
+      phone: phone,
+      altPhone: existing?.altPhone,
+      area: existing?.area ?? 'Jamnagar',
+      village: existing?.village,
+      city: (e.address ?? '').trim().isNotEmpty ? e.address!.trim() : existing?.city,
+      propertyType: e.clientType == 'business' ? 'Commercial' : 'Residential',
+      monthlyBill: existing?.monthlyBill ?? 0,
+      preferredPackage: existing?.preferredPackage ??
+          ((e.capacityKw ?? 0) > 0 ? e.capacityKw!.toStringAsFixed(2) : 'not-sure'),
+      source: existing?.source ?? 'Quotation',
+      status: existing == null ? 'quoted' : _promoteStage(existing.status),
+      ownerUid: existing?.ownerUid ?? '',
+      notes: existing?.notes ?? (e.description?.trim().isNotEmpty == true
+          ? e.description!.trim()
+          : null),
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    );
+
+    if (existing == null) {
+      await addClient(client);
+    } else {
+      await updateClient(client);
+    }
+    return client;
+  }
+
+  /// Test hook: same normalisation used as the dedupe key.
+  static String normalisePhoneForTest(String? raw) => _normalisePhone(raw);
+
+  /// Test hook: same forward-only stage promotion used on re-quote.
+  static String promoteStageForTest(String current) => _promoteStage(current);
+
+  /// 10-digit phone, digits only (strips +91 / spaces / dashes).
+  static String _normalisePhone(String? raw) {
+    final digits = (raw ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length >= 10) return digits.substring(digits.length - 10);
+    return digits;
+  }
+
+  /// Moves a stage forward to `quoted`, never backwards.
+  static String _promoteStage(String current) {
+    const order = ['new', 'contacted', 'site-visit', 'quoted', 'booked',
+        'installed', 'subsidized'];
+    final ci = order.indexOf(current);
+    if (ci == -1) return current; // lost / unknown stay as-is
+    final ti = order.indexOf('quoted');
+    return ti > ci ? 'quoted' : current;
+  }
+
+  static String _newId() {
+    final ts = DateTime.now().microsecondsSinceEpoch;
+    final rnd = (DateTime.now().microsecond % 1000).toString().padLeft(3, '0');
+    return 'c$ts$rnd';
   }
 
   /// Updates a previously-saved estimate (no duplicate row).
   Future<EstimateRecord> updateEstimate(
       EstimateRecord existing, EstimateModel estimate) async {
     _lastLocalWrite = DateTime.now();
-    return _fire.saveEstimate(estimate,
+    final record = await _fire.saveEstimate(estimate,
         id: existing.id, createdAt: existing.createdAt);
+    await syncClientFromEstimate(estimate);
+    return record;
   }
 
   int get estimateCount => _estimates.length;
