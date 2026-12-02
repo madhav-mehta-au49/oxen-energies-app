@@ -117,6 +117,25 @@
   .cv-foot .row2 { display: flex; gap: 6mm; margin-top: 1mm; }
 
 
+  /* ── payment / bank + QR ── */
+  .pay-grid { display: flex; gap: 7mm; align-items: stretch; margin-top: 1mm; }
+  .pay-card { flex: 1; border: 1px solid #dbe3ef; border-radius: 3mm; overflow: hidden; }
+  .pay-row { display: flex; align-items: center; gap: 3mm; padding: 2.6mm 4mm; border-bottom: 1px solid #eef2f7; }
+  .pay-row:last-child { border-bottom: 0; }
+  .pay-row:nth-child(odd) { background: #f8fafd; }
+  .pay-row .k { width: 34mm; flex: none; font-size: 8.2pt; color: #64748b; }
+  .pay-row .v { font-size: 9pt; font-weight: 700; color: #0B1F5C; }
+  .pay-qr { width: 46mm; flex: none; border: 1px solid #F5D98F; border-radius: 3mm;
+            background: #FFFBF0; padding: 3mm; text-align: center; }
+  .pay-qr-frame { background: #fff; border: 1px solid #e5e7eb; border-radius: 2mm;
+                  padding: 2mm; height: 34mm; display: flex; align-items: center; justify-content: center; }
+  .pay-qr-frame img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .pay-qr-cap { margin-top: 2mm; }
+  .pay-qr-title { display: block; font-family: 'Outfit', sans-serif; font-weight: 800;
+                  font-size: 8pt; color: #0B1F5C; letter-spacing: .2px; }
+  .pay-qr-vpa { display: block; font-size: 7.2pt; color: #8A5A00; margin-top: .6mm;
+                font-weight: 600; word-break: break-all; }
+
   /* ── ENVIRONMENTAL IMPACT (client design) ── */
   .env-banner { margin: 0 1mm; height: 56mm; border-radius: 6mm; position: relative;
     overflow: hidden; color: #fff; padding: 4mm 9mm;
@@ -785,17 +804,21 @@ and statutory approvals for your solar power plant.</p>
   <div class="row"><span class="k">Dispatch Address</span><span class="v">{{DISPATCH_ADDRESS}}</span></div>
 </div>
 <h3 class="sh">Company Bank Details</h3>
-<div style="display:flex;gap:8mm;align-items:flex-start">
-  <div class="kv" style="flex:1">
-    <div class="row"><span class="k">Account Name</span><span class="v">OXEN ENERGIES</span></div>
-    <div class="row"><span class="k">Account Number</span><span class="v">{{BANK_ACCOUNT}}</span></div>
-    <div class="row"><span class="k">IFSC Code</span><span class="v">{{BANK_IFSC}}</span></div>
-    <div class="row"><span class="k">Bank / Branch</span><span class="v">{{BANK_NAME}}</span></div>
-    <div class="row"><span class="k">UPI ID</span><span class="v">{{UPI_ID}}</span></div>
+<div class="pay-grid">
+  <div class="pay-card">
+    <div class="pay-row"><span class="k">Account Name</span><span class="v">OXEN ENERGIES</span></div>
+    <div class="pay-row"><span class="k">Account Number</span><span class="v mono">{{BANK_ACCOUNT}}</span></div>
+    <div class="pay-row"><span class="k">IFSC Code</span><span class="v mono">{{BANK_IFSC}}</span></div>
+    <div class="pay-row"><span class="k">Bank / Branch</span><span class="v">{{BANK_NAME}}</span></div>
   </div>
-  <div style="text-align:center;flex:none">
-    <img src="{{QR_IMAGE}}" alt="Scan to pay via UPI" style="width:38mm;height:38mm;object-fit:contain;border:1px solid #dbe3ef;border-radius:2mm;padding:1.5mm;background:#fff">
-    <div class="xs muted" style="margin-top:1mm">Scan to pay via UPI</div>
+  <div class="pay-qr">
+    <div class="pay-qr-frame">
+      <img src="{{QR_IMAGE}}" alt="Scan to pay via UPI">
+    </div>
+    <div class="pay-qr-cap">
+      <span class="pay-qr-title">Scan &amp; Pay via UPI</span>
+      <span class="pay-qr-vpa">{{UPI_ID}}</span>
+    </div>
   </div>
 </div>
 <h3 class="sh">Payment Terms</h3>

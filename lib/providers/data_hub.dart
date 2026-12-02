@@ -307,6 +307,39 @@ class DataHub extends ChangeNotifier {
     _initialEstimates = false;
     _estimates = list..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     notifyListeners();
+    // One-time backfill: quotations created before client-sync existed never
+    // produced a client row, so "Quoted Clients" showed 0. Register them now.
+    if (!_backfilledClients && _clients != null) {
+      _backfilledClients = true;
+      _backfillClientsFromEstimates();
+    }
+  }
+
+  bool _backfilledClients = false;
+  bool _backfilling = false;
+
+  /// Creates missing client rows for existing quotations (idempotent; deduped
+  /// by phone, so running it repeatedly never duplicates anyone).
+  Future<void> _backfillClientsFromEstimates() async {
+    if (_backfilling) return;
+    _backfilling = true;
+    try {
+      // Snapshots so writes during the loop don't disturb iteration.
+      final estimates = List<EstimateModel>.from(_estimates.map((r) => r.data));
+      final existingPhones = <String>{
+        for (final c in _clients) _normalisePhone(c.phone),
+      };
+      for (final e in estimates) {
+        final phone = _normalisePhone(e.mobileNumber);
+        if (phone.isEmpty || existingPhones.contains(phone)) continue;
+        existingPhones.add(phone); // avoid duplicates within this run
+        await syncClientFromEstimate(e);
+      }
+    } catch (_) {
+      // Backfill is best-effort; never block the UI.
+    } finally {
+      _backfilling = false;
+    }
   }
 
   void _onError(Object e) {

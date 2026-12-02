@@ -1,7 +1,7 @@
 name: oxen_energies_client_app
 description: "Oxen Energies - Client Management App"
 publish_to: 'none'
-version: 1.0.2+3
+version: 1.0.3+4
 
 environment:
   sdk: ^3.11.4
@@ -56,6 +56,7 @@ flutter:
     - assets/images/oxen_logo.png
     - assets/images/oxen_app_icon.png
     - assets/images/oxen_energies_QR.jpeg
+    - assets/images/oxen_qr_square.png
     - assets/images/cover_collage.jpg
     - assets/images/env_hero.jpg
     - assets/images/env_co2_offset.png
