@@ -56,8 +56,8 @@ class AppUpdateService {
   AppUpdateService._();
   static final AppUpdateService instance = AppUpdateService._();
 
-  static const String owner = 'PLACEHOLDER_OWNER';
-  static const String repo = 'PLACEHOLDER_REPO';
+  static const String owner = 'madhav-mehta-au49';
+  static const String repo = 'oxen-energies-app';
 
   /// Used only when the platform channel is unavailable (desktop/dev runs).
   static const String fallbackVersionName = '1.0.0';
