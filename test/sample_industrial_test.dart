@@ -40,7 +40,7 @@ void main() {
         meterCharge: 81600,
         structureCost: 0,
         stampCharge: 300,
-        validityDays: 30,
+        validityDays: 15,
         deliveryWeeks: 10,
       ),
     );
