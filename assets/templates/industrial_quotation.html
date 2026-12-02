@@ -118,7 +118,7 @@
 
 
   /* ── ENVIRONMENTAL IMPACT (client design) ── */
-  .env-banner { margin: 0 1mm; height: 62mm; border-radius: 6mm; position: relative;
+  .env-banner { margin: 0 1mm; height: 56mm; border-radius: 6mm; position: relative;
     overflow: hidden; color: #fff; padding: 4mm 9mm;
     background: linear-gradient(90deg, rgba(10,50,25,.94) 0, rgba(14,60,28,.72) 38%, rgba(0,0,0,0) 64%),
                 url({{ENV_HERO}}) center/cover; }
@@ -134,7 +134,7 @@
   .env-banner p { font-size: 8.6pt; font-style: italic; margin: 2.4mm 0 0 2.5mm;
     line-height: 1.3; max-width: 92mm; }
 
-  .env-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 5.5mm 2mm 0; }
+  .env-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 4.5mm 2mm 0; }
   .env-kpi { height: 42mm; border: .35mm solid #f0c455; border-radius: 4.4mm;
     box-shadow: 0 1.2mm 3.2mm rgba(20,35,80,.1); display: flex; align-items: center;
     padding: 0 2.5mm 0 3mm; background: #fff; }
@@ -166,7 +166,7 @@
     display: flex; align-items: center; justify-content: center; margin-top: 11mm; flex: none; background: #fff; }
   .env-ar svg { width: 3mm; height: 3mm; stroke: #8a5a14; stroke-width: 2.4; fill: none; }
 
-  .env-bot { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3mm; margin: 6mm 2mm 0; }
+  .env-bot { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3mm; margin: 5mm 2mm 0; }
   .env-box { border: .3mm solid #dfe3ea; border-radius: 4.4mm;
     box-shadow: 0 1.2mm 3.2mm rgba(20,35,80,.1); padding: 3.6mm; }
   .env-box h3 { display: flex; align-items: center; gap: 3mm; font-size: 8.4pt;
@@ -315,6 +315,7 @@
   </div>
 </div>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -335,7 +336,7 @@ analysis and statutory terms.</p>
 <h3 class="sh">Client Details</h3>
 <div class="kv">
   <div class="row"><span class="k">Client Name</span><span class="v">{{CLIENT_NAME}}</span></div>
-  <div class="row"><span class="k">Contact Number</span><span class="v">{{CLIENT_MOBILE}}</span></div>
+  <div class="row"><span class="k">Office No.</span><span class="v">{{OFFICE_PHONE}}</span></div>
   <div class="row"><span class="k">Client GSTIN</span><span class="v">{{CLIENT_GSTIN}}</span></div>
   <div class="row"><span class="k">Reference No.</span><span class="v">{{REFERENCE_NO}}</span></div>
   <div class="row full"><span class="k">Site Address</span><span class="v">{{SITE_ADDRESS}}</span></div>
@@ -349,21 +350,13 @@ analysis and statutory terms.</p>
   <div class="row"><span class="k">DC Capacity</span><span class="v">{{DC_KW}} kWp</span></div>
   <div class="row"><span class="k">AC Capacity</span><span class="v">{{AC_KW}} kW</span></div>
 </div>
-<h3 class="sh">System Warranty</h3>
-<table>
-  <thead><tr><th style="width:38%">Component</th><th>Coverage</th><th style="width:22%">Period</th></tr></thead>
-  <tbody>
-    <tr><td class="bold">Solar PV Modules</td><td>Product workmanship + linear performance warranty</td><td class="bold">{{WARRANTY_PANEL}}</td></tr>
-    <tr><td class="bold">Grid-Tie Inverter</td><td>Manufacturer warranty against manufacturing defects</td><td class="bold">{{WARRANTY_INVERTER}}</td></tr>
-    <tr><td class="bold">Balance of System</td><td>Structure, cabling, DBs and switchgear</td><td class="bold">{{WARRANTY_BOS}}</td></tr>
-    <tr><td class="bold">Annual Maintenance</td><td>Comprehensive O&amp;M (as per agreement)</td><td class="bold">{{WARRANTY_OM}}</td></tr>
-  </tbody>
-</table>
+
 <footer class="pfoot">
   <span>Oxen Energies &bull; Hirji Mistry Road, Jamnagar-361005</span>
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -379,8 +372,7 @@ analysis and statutory terms.</p>
 <h3 class="sh">Solar PV Modules</h3>
 <ul class="ticks">
   <li>Mono-PERC / TOPCon bifacial modules of <b>{{MODULE_WP}} Wp</b> each, quantity <b>{{MODULE_QTY}} nos.</b> ({{DC_KW}} kWp).</li>
-  <li>IEC 61215 &amp; IEC 61730 certified, PID-free cells with &gt; 21% module efficiency.</li>
-  <li>Anodised aluminium frame, 3.2 mm tempered anti-reflective glass, IP68 junction box.</li>
+    <li>Anodised aluminium frame, 3.2 mm tempered glass, IP68 junction box.</li>
   <li>Linear performance warranty of 30 years with &le; 0.55% annual degradation.</li>
 </ul>
 <h3 class="sh">Grid-Tie Inverter</h3>
@@ -393,24 +385,54 @@ analysis and statutory terms.</p>
 <ul class="ticks">
   <li>Hot-dip galvanised / aluminium structure engineered for {{ROOF_TYPE}} roof, wind zone compliant.</li>
   <li>Ground clearance as per site requirement; SS304 fasteners throughout.</li>
-  <li>Structure designed to withstand wind speed as per IS 875 (Part 3) for the site location.</li>
-</ul>
+  </ul>
 <h3 class="sh">Cabling &amp; Protection</h3>
 <ul class="ticks">
   <li>DC: UV-resistant tinned-copper solar cables with MC4 connectors and DC DB / fuse protection.</li>
   <li>AC: LT cable from inverter to AC distribution box, with MCB / MCCB and SPD protection.</li>
-  <li>Earthing: chemical earthing (3 mtr depth) with lightning arrester as per IS 3043.</li>
+  <li>Earthing: chemical earthing (3 mtr) with lightning arrester, IS 3043.</li>
 </ul>
-<div class="box gold" style="margin-top:4mm">
-  <div class="bold navy" style="font-size:8.3pt">Bi-Directional Net Metering</div>
-  <p class="sm" style="margin:1mm 0 0">The plant will be grid-connected through {{DISCOM}} bi-directional net metering,
-  enabling export of surplus generation and credit against consumption as per prevailing regulations.</p>
-</div>
+<h3 class="sh" style="margin-top:3mm">System Warranty Details</h3>
+<table style="margin-top:0.5mm;font-size:7.9pt">
+  <thead><tr>
+    <th style="width:24%">Item</th>
+    <th style="width:22%">Make</th>
+    <th>Description</th>
+    <th style="width:20%">Warranty</th>
+  </tr></thead>
+  <tbody>
+    <tr><td class="bold">Solar PV Modules</td><td>Waaree</td>
+        <td>{{MODULE_WP}} Wp TOPCon modules</td>
+        <td class="bold">12 yrs manufacturing<br>+ 18 yrs performance<br>(30 yrs total)</td></tr>
+    <tr><td class="bold">Grid-Tie Inverter</td><td>Waaree / Polycab</td>
+        <td>{{INVERTER_KW}} kW AC, suitable {{DC_KW}} kWp DC</td>
+        <td class="bold">{{WARRANTY_INVERTER}}</td></tr>
+    <tr><td class="bold">DC Cables</td><td>Polycab</td>
+        <td>6 sq.mm EN-type XLPO</td>
+        <td class="bold">5 years</td></tr>
+    <tr><td class="bold">AC Cables</td><td>Polycab</td>
+        <td>As per design</td>
+        <td class="bold">5 years</td></tr>
+    <tr><td class="bold">Earthing</td><td>Vasudha</td>
+        <td>3000 mm / 50 mm GI earthing rod</td>
+        <td class="bold">5 years</td></tr>
+    <tr><td class="bold">AC/DC Distribution Box</td><td>ABB / L&amp;T / C&amp;S</td>
+        <td>As per design</td>
+        <td class="bold">5 yrs DC DB<br>1 yr AC MCCB/contactor</td></tr>
+    <tr><td class="bold">Mounting Structure</td><td>Stark / Hindustar</td>
+        <td>80&times;40, 40&times;40 mm, 2 mm thick hot-dip GI</td>
+        <td class="bold">5 years</td></tr>
+    <tr><td class="bold">Earthing Strips</td><td>Vasudha</td>
+        <td>25&times;3 mm HDGI</td>
+        <td class="bold">5 years</td></tr>
+  </tbody>
+</table>
 <footer class="pfoot">
   <span>Oxen Energies &bull; Hirji Mistry Road, Jamnagar-361005</span>
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -427,19 +449,13 @@ analysis and statutory terms.</p>
 <div class="diagram" style="margin-top:3mm">
   <img src="{{DIAGRAM_IMAGE}}" alt="Solar On-Grid Power System Diagram">
 </div>
-<h3 class="sh">Scope of Work</h3>
-<ul class="ticks">
-  <li>Design, engineering and supply of the complete {{DC_KW}} kWp grid-connected solar PV plant.</li>
-  <li>Supply and installation of modules, inverters, mounting structure and balance of system.</li>
-  <li>Complete DC &amp; AC electrical works including cabling, DBs, protection and earthing.</li>
-  <li>Testing, commissioning and handover with as-built documentation.</li>
-  <li>Assistance in {{DISCOM}} net-metering application and GEDA registration.</li>
-</ul>
+
 <footer class="pfoot">
   <span>Oxen Energies &bull; Hirji Mistry Road, Jamnagar-361005</span>
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -504,6 +520,7 @@ analysis and statutory terms.</p>
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -549,6 +566,7 @@ analysis and statutory terms.</p>
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -578,6 +596,7 @@ Figures are indicative and depend on actual generation, tariff revision and site
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -589,54 +608,7 @@ Figures are indicative and depend on actual generation, tariff revision and site
     {{PHONE}} &nbsp;|&nbsp; {{EMAIL}}
   </div>
 </header>
-<div class="stitle"><span class="bar"></span><h2>System Warranty</h2><span class="tag">Section 7</span></div>
-<p class="sm">The following warranty coverage applies to the complete solar power plant supplied and installed by Oxen Energies.</p>
-<table>
-  <thead><tr><th style="width:34%">Component</th><th>Coverage Details</th><th style="width:20%">Period</th></tr></thead>
-  <tbody>
-    <tr><td class="bold">Solar PV Modules</td>
-        <td>12 years product workmanship warranty plus 18 years linear performance warranty (&le; 0.55% annual degradation).</td>
-        <td class="bold">{{WARRANTY_PANEL}}</td></tr>
-    <tr><td class="bold">Grid-Tie Inverter</td>
-        <td>Manufacturer warranty against manufacturing defects, covering replacement or repair.</td>
-        <td class="bold">{{WARRANTY_INVERTER}}</td></tr>
-    <tr><td class="bold">Mounting Structure</td>
-        <td>Structural warranty against corrosion and manufacturing defects; SS304 fasteners.</td>
-        <td class="bold">{{WARRANTY_BOS}}</td></tr>
-    <tr><td class="bold">Cabling &amp; Switchgear</td>
-        <td>Warranty on cables, DBs and protection devices as per manufacturer terms.</td>
-        <td class="bold">{{WARRANTY_BOS}}</td></tr>
-    <tr><td class="bold">Annual Maintenance</td>
-        <td>Comprehensive O&amp;M including periodic inspection and performance review.</td>
-        <td class="bold">{{WARRANTY_OM}}</td></tr>
-  </tbody>
-</table>
-<div class="box gold" style="margin-top:4mm">
-  <div class="bold navy" style="font-size:8.3pt">Warranty Conditions</div>
-  <ul class="ticks" style="margin-top:1.4mm">
-    <li>Warranty is valid from the date of commissioning of the plant.</li>
-    <li>Coverage excludes damage due to force majeure, mishandling or unauthorised modification.</li>
-    <li>Claims must be reported to Oxen Energies with supporting photographs and site access.</li>
-    <li>Warranty is limited to repair or replacement of the defective component.</li>
-  </ul>
-</div>
-<footer class="pfoot">
-  <span>Oxen Energies &bull; Hirji Mistry Road, Jamnagar-361005</span>
-  <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
-</footer>
-</section>
-<section class="page">
-<img class="wm" src="{{LOGO}}" alt="">
-<header class="phead">
-  <img src="{{LOGO}}" alt="Oxen Energies">
-  <div class="addr">
-    <b>{{COMPANY_NAME}}</b><br>
-    Waaree Solar Power Centre, Beside ICICI Bank,<br>
-    Hirji Mistry Road, Jamnagar-361005, Gujarat<br>
-    {{PHONE}} &nbsp;|&nbsp; {{EMAIL}}
-  </div>
-</header>
-<div class="stitle"><span class="bar"></span><h2>Terms &amp; Conditions</h2><span class="tag">Section 8</span></div>
+<div class="stitle"><span class="bar"></span><h2>Terms &amp; Conditions</h2><span class="tag">Section 7</span></div>
 <h3 class="sh">Key Terms</h3>
 <table>
   <tbody>
@@ -676,6 +648,7 @@ Figures are indicative and depend on actual generation, tariff revision and site
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -687,20 +660,20 @@ Figures are indicative and depend on actual generation, tariff revision and site
     {{PHONE}} &nbsp;|&nbsp; {{EMAIL}}
   </div>
 </header>
-<div class="stitle"><span class="bar"></span><h2>Warranty Terms</h2><span class="tag">Section 9</span></div>
+<div class="stitle"><span class="bar"></span><h2>Warranty Terms</h2><span class="tag">Section 8</span></div>
 <h3 class="sh">1. Solar PV Modules</h3>
-<p class="sm">Modules are warranted against manufacturing defects for <b>{{WARRANTY_PANEL}}</b> from commissioning. The linear
-performance warranty guarantees output of at least 90% of rated capacity at year 12 and 80% at year 30, with an annual
-degradation of not more than 0.55%.</p>
+<p class="sm">Modules are warranted against manufacturing defects for <b>12 years</b> from commissioning. The linear performance
+warranty guarantees output of at least 90% of rated capacity at year 12 and 80% at year 30, with an annual degradation of not
+more than 0.55%.</p>
 <h3 class="sh">2. Grid-Tie Inverter</h3>
 <p class="sm">The inverter carries a <b>{{WARRANTY_INVERTER}}</b> manufacturer warranty against manufacturing defects.
 Warranty service is provided through the manufacturer&rsquo;s authorised service network.</p>
 <h3 class="sh">3. Balance of System</h3>
-<p class="sm">Mounting structure, cabling, distribution boxes and switchgear carry a <b>{{WARRANTY_BOS}}</b> warranty
-against manufacturing defects and workmanship under normal operating conditions.</p>
+<p class="sm">Mounting structure, cabling, distribution boxes and switchgear carry a <b>5 year</b> warranty against
+manufacturing defects and workmanship under normal operating conditions.</p>
 <h3 class="sh">4. Annual Maintenance</h3>
 <p class="sm">Comprehensive operation and maintenance for <b>{{WARRANTY_OM}}</b>, including periodic inspection, module
-cleaning guidance, and performance review. Consumables and cleaning water are excluded.</p>
+cleaning guidance and performance review. Consumables and cleaning water are excluded.</p>
 <h3 class="sh">5. Exclusions</h3>
 <ul class="ticks navy">
   <li>Damage caused by force majeure, lightning, flood, fire or civil unrest.</li>
@@ -712,13 +685,14 @@ cleaning guidance, and performance review. Consumables and cleaning water are ex
 <h3 class="sh">6. Claim Procedure</h3>
 <p class="sm">Warranty claims must be reported in writing to Oxen Energies with photographs, serial numbers and site access.
 Oxen Energies will inspect the claim within a reasonable period and, where applicable, repair or replace the defective
-component. The warranty is limited to repair or replacement and does not cover removal or re-installation labour beyond
-the original scope.</p>
+component. The warranty is limited to repair or replacement and does not cover removal or re-installation labour beyond the
+original scope.</p>
 <footer class="pfoot">
   <span>Oxen Energies &bull; Hirji Mistry Road, Jamnagar-361005</span>
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -730,7 +704,7 @@ the original scope.</p>
     {{PHONE}} &nbsp;|&nbsp; {{EMAIL}}
   </div>
 </header>
-<div class="stitle"><span class="bar"></span><h2>Environmental Impact</h2><span class="tag">Section 10</span></div>
+<div class="stitle"><span class="bar"></span><h2>Environmental Impact</h2><span class="tag">Section 9</span></div>
 <div class="env-banner">
   <div class="k">CARBON OFFSET OVER {{CO2_LIFESPAN}} YEARS</div>
   <div class="big">{{CO2_LIFETIME_TONNES}}</div>
@@ -783,6 +757,7 @@ the original scope.</p>
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -794,7 +769,7 @@ the original scope.</p>
     {{PHONE}} &nbsp;|&nbsp; {{EMAIL}}
   </div>
 </header>
-<div class="stitle"><span class="bar"></span><h2>Documents Required</h2><span class="tag">Section 11</span></div>
+<div class="stitle"><span class="bar"></span><h2>Documents Required</h2><span class="tag">Section 10</span></div>
 <p class="sm">Please provide the following documents to proceed with the {{DISCOM}} net-metering application, GEDA registration
 and statutory approvals for your solar power plant.</p>
 <h3 class="sh">For Net-Metering &amp; Utility Approval</h3>
@@ -828,6 +803,7 @@ and statutory approvals for your solar power plant.</p>
   <span class="pg">Page {{PAGE_NO}} / {{TOTAL_PAGES}}</span>
 </footer>
 </section>
+
 <section class="page">
 <img class="wm" src="{{LOGO}}" alt="">
 <header class="phead">
@@ -839,7 +815,7 @@ and statutory approvals for your solar power plant.</p>
     {{PHONE}} &nbsp;|&nbsp; {{EMAIL}}
   </div>
 </header>
-<div class="stitle"><span class="bar"></span><h2>Company Address &amp; Bank Details</h2><span class="tag">Section 12</span></div>
+<div class="stitle"><span class="bar"></span><h2>Company Address &amp; Bank Details</h2><span class="tag">Section 11</span></div>
 <h3 class="sh">Registered Office</h3>
 <div class="kv">
   <div class="row full"><span class="k">Address</span><span class="v">{{COMPANY_ADDRESS}}</span></div>
@@ -851,19 +827,23 @@ and statutory approvals for your solar power plant.</p>
   <div class="row"><span class="k">Dispatch Address</span><span class="v">{{DISPATCH_ADDRESS}}</span></div>
 </div>
 <h3 class="sh">Company Bank Details</h3>
-<div class="kv">
-  <div class="row"><span class="k">Account Name</span><span class="v">OXEN ENERGIES</span></div>
-  <div class="row"><span class="k">Account Number</span><span class="v">{{BANK_ACCOUNT}}</span></div>
-  <div class="row"><span class="k">IFSC Code</span><span class="v">{{BANK_IFSC}}</span></div>
-  <div class="row"><span class="k">Bank / Branch</span><span class="v">{{BANK_NAME}}</span></div>
-  <div class="row"><span class="k">UPI ID</span><span class="v">{{UPI_ID}}</span></div>
+<div style="display:flex;gap:8mm;align-items:flex-start">
+  <div class="kv" style="flex:1">
+    <div class="row"><span class="k">Account Name</span><span class="v">OXEN ENERGIES</span></div>
+    <div class="row"><span class="k">Account Number</span><span class="v">{{BANK_ACCOUNT}}</span></div>
+    <div class="row"><span class="k">IFSC Code</span><span class="v">{{BANK_IFSC}}</span></div>
+    <div class="row"><span class="k">Bank / Branch</span><span class="v">{{BANK_NAME}}</span></div>
+    <div class="row"><span class="k">UPI ID</span><span class="v">{{UPI_ID}}</span></div>
+  </div>
+  <div style="text-align:center;flex:none">
+    <img src="{{QR_IMAGE}}" alt="Scan to pay via UPI" style="width:38mm;height:38mm;object-fit:contain;border:1px solid #dbe3ef;border-radius:2mm;padding:1.5mm;background:#fff">
+    <div class="xs muted" style="margin-top:1mm">Scan to pay via UPI</div>
+  </div>
 </div>
 <h3 class="sh">Payment Terms</h3>
 <table>
   <tbody>
     <tr><td class="bold" style="width:28%">Payment Schedule</td><td>{{PAYMENT_TERMS}}</td></tr>
-    <tr><td class="bold">Validity</td><td>{{VALIDITY_DAYS}} days from the date of this quotation.</td></tr>
-    <tr><td class="bold">Delivery</td><td>{{DELIVERY_WEEKS}} weeks from receipt of a valid Purchase Order.</td></tr>
   </tbody>
 </table>
 <div class="sign">

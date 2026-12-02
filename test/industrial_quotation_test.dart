@@ -43,15 +43,15 @@ void main() {
         record: record, master: master);
 
     expect(html.contains('<section class="page'), isTrue);
-    expect(RegExp(r'<section class="page').allMatches(html).length, 13);
+    expect(RegExp(r'<section class="page').allMatches(html).length, 12);
 
     // No unresolved tokens.
     final leftovers = RegExp(r'\{\{[A-Z0-9_]+\}\}').allMatches(html);
     expect(leftovers.map((m) => m.group(0)).toSet(), isEmpty);
 
     // Page numbers 2..10 present (the cover intentionally has no footer).
-    for (var i = 2; i <= 13; i++) {
-      expect(html.contains('Page $i / 13'), isTrue);
+    for (var i = 2; i <= 12; i++) {
+      expect(html.contains('Page $i / 12'), isTrue);
     }
 
     // Spot-check headline figures from the client's sample.

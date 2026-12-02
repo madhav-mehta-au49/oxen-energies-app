@@ -105,7 +105,6 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   final _pay1Ctrl = TextEditingController(text: '80% Advance');
   final _pay2Ctrl = TextEditingController(text: '20% After Installation');
   final _pay3Ctrl = TextEditingController();
-  final _noteValidityCtrl = TextEditingController();
   final _noteHeightCtrl = TextEditingController();
   final _noteWalkwaysCtrl = TextEditingController();
   final _noteCapacityCtrl = TextEditingController();
@@ -146,7 +145,6 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     _pay1Ctrl.dispose();
     _pay2Ctrl.dispose();
     _pay3Ctrl.dispose();
-    _noteValidityCtrl.dispose();
     _noteHeightCtrl.dispose();
     _noteWalkwaysCtrl.dispose();
     _noteCapacityCtrl.dispose();
@@ -197,7 +195,6 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
         _pay1Ctrl.text = ind.paymentTerm1;
         _pay2Ctrl.text = ind.paymentTerm2;
         _pay3Ctrl.text = ind.paymentTerm3;
-        _noteValidityCtrl.text = ind.noteValidity;
         _noteHeightCtrl.text = ind.noteStructureHeight;
         _noteWalkwaysCtrl.text = ind.noteWalkways;
         _noteCapacityCtrl.text = ind.noteFinalCapacity;
@@ -445,9 +442,6 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
           ? null
           : _clientGstinCtrl.text.trim()
       ..industrial = _estimate.industrial.copyWith(
-        noteValidity: _noteValidityCtrl.text.trim().isEmpty
-            ? _estimate.industrial.noteValidity
-            : _noteValidityCtrl.text.trim(),
         noteStructureHeight: _noteHeightCtrl.text.trim().isEmpty
             ? _estimate.industrial.noteStructureHeight
             : _noteHeightCtrl.text.trim(),
@@ -1637,12 +1631,13 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
           title: 'Additional Notes',
           subtitle: 'Printed on the commercial offer page',
           children: [
-            _lbl('1. Offer Validity'),
-            _field(
-              controller: _noteValidityCtrl,
-              hint: 'Offer validity wording',
+            _lbl('1. Offer Validity (days)'),
+            _IndField(
+              value: ind.validityDays.toDouble(),
+              suffix: 'days',
+              hint: 'e.g. 15',
               onChanged: (v) => _setIndustrial(
-                  industrial: ind.copyWith(noteValidity: v)),
+                  industrial: ind.copyWith(validityDays: v?.round() ?? 0)),
             ),
             const SizedBox(height: 10),
             _lbl('2. Structure Height Consideration'),

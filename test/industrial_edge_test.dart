@@ -70,7 +70,7 @@ void main() {
       updatedAt: DateTime(2026, 1, 1),
     );
     final html = await IndustrialQuotationHtml.build(record: r, master: master);
-    expect(html.contains('Page 13 / 13'), isTrue);
+    expect(html.contains('Page 12 / 12'), isTrue);
     expect(_visible(html).contains('NaN'), isFalse);
   });
 }

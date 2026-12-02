@@ -55,6 +55,7 @@ flutter:
     - assets/images/co2_graphics.jpg
     - assets/images/oxen_logo.png
     - assets/images/oxen_app_icon.png
+    - assets/images/oxen_energies_QR.jpeg
     - assets/images/cover_collage.jpg
     - assets/images/env_hero.jpg
     - assets/images/env_co2_offset.png

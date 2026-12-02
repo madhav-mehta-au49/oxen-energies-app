@@ -39,6 +39,7 @@ class IndustrialQuotationHtml {
     // padding, which shrinks the wordmark to a fraction of the box.
     tokens['LOGO'] = await _img('assets/images/logo.png', 'image/png');
     tokens['LOGO_WHITE'] = await _img('assets/images/logo_white.png', 'image/png');
+    tokens['QR_IMAGE'] = await _img('assets/images/oxen_energies_QR.jpeg', 'image/jpeg');
     tokens['DIAGRAM_IMAGE'] =
         await _img('assets/images/diagram_print.png', 'image/png');
     tokens['HERO_MAIN'] = await _img('assets/images/hero_main.jpg', 'image/jpeg');
@@ -181,7 +182,10 @@ class IndustrialQuotationHtml {
     tokens['PAYMENT_TERMS'] = _esc(terms.isEmpty ? '—' : terms);
 
     // Editable additional notes (commercial offer page).
-    tokens['NOTE_VALIDITY'] = _esc(ind.noteValidity);
+    // Validity is driven by `validityDays` so the note and the table can never
+    // disagree (client edited 15 days but the note still said 30).
+    tokens['NOTE_VALIDITY'] = _esc(
+        'This offer is valid for ${ind.validityDays} days from the date of this quotation.');
     tokens['NOTE_STRUCTURE_HEIGHT'] = _esc(ind.noteStructureHeight);
     tokens['NOTE_WALKWAYS'] = _esc(ind.noteWalkways);
     tokens['NOTE_FINAL_CAPACITY'] = _esc(ind.noteFinalCapacity);
@@ -194,6 +198,7 @@ class IndustrialQuotationHtml {
     tokens['SITE_SHORT'] = _esc(_shortPlace(site));
     tokens['COMPANY_ADDRESS'] = _esc(GSCompany.registeredOffice);
     tokens['PHONE'] = _esc('+91 ${GSUsers.founderPhone}');
+    tokens['OFFICE_PHONE'] = _esc('+91 ${GSUsers.founderPhone}');
     tokens['EMAIL'] = _esc(GSUsers.founderEmail);
     tokens['BANK_ACCOUNT'] = _esc(GSCompany.bankAccount);
     tokens['BANK_IFSC'] = _esc(GSCompany.bankIfsc);

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/industrial_pricing.dart';
+import '../../core/oxen_pricing.dart';
 import '../../models/estimate.dart';
 import '../../providers/data_hub.dart';
 import '../../services/quotation_archive_service.dart';
@@ -252,15 +254,15 @@ class _QuotationTile extends StatelessWidget {
   }
 
   int _grandTotal(EstimateModel e) {
-    final system =
-        e.systemId != null ? gsQuoteSystemById(e.systemId!) : null;
-    if (system != null) {
-      final base = e.totalPayableOverride ?? system.totalPayable;
-      final subsidy = e.clientType == 'individual' ? GSTax.subsidyMax : 0;
-      return base - subsidy;
+    // Industrial quotes have no systemId, so they used to fall through to
+    // `priceBreakdown` (null) and display Rs.0. Use the same engines the
+    // quotation builders use.
+    if (e.clientType == 'business') {
+      return IndustrialPricing.compute(e.industrial).grandTotal.round();
     }
-    return e.priceBreakdown?.grandTotal ?? 0;
+    return OxenPricing.compute(e: e, pkg: null).net;
   }
+
 
   String _capacityLabel(EstimateModel e) {
     final cap = e.capacityKw;
