@@ -39,7 +39,7 @@ class IndustrialQuotationHtml {
     // padding, which shrinks the wordmark to a fraction of the box.
     tokens['LOGO'] = await _img('assets/images/logo.png', 'image/png');
     tokens['LOGO_WHITE'] = await _img('assets/images/logo_white.png', 'image/png');
-    tokens['QR_IMAGE'] = await _img('assets/images/oxen_qr_square.png', 'image/png');
+    tokens['QR_IMAGE'] = await _img('assets/images/oxen_energies_QR.jpeg', 'image/jpeg');
     tokens['DIAGRAM_IMAGE'] =
         await _img('assets/images/diagram_print.png', 'image/png');
     tokens['HERO_MAIN'] = await _img('assets/images/hero_main.jpg', 'image/jpeg');

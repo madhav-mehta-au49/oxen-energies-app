@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/constants.dart';
 import '../core/alarm_launcher.dart';
@@ -335,8 +336,10 @@ class DataHub extends ChangeNotifier {
         existingPhones.add(phone); // avoid duplicates within this run
         await syncClientFromEstimate(e);
       }
-    } catch (_) {
-      // Backfill is best-effort; never block the UI.
+    } catch (e) {
+      // Best-effort: retry on the next launch instead of giving up forever.
+      _backfilledClients = false;
+      debugPrint('client backfill failed: $e');
     } finally {
       _backfilling = false;
     }
@@ -557,8 +560,13 @@ class DataHub extends ChangeNotifier {
   Future<EstimateRecord> addEstimate(EstimateModel estimate) async {
     _lastLocalWrite = DateTime.now();
     final record = await _fire.saveEstimate(estimate);
-    // Every quotation also registers the customer in the client list.
-    await syncClientFromEstimate(estimate);
+    // Every quotation also registers the customer in the client list, but a
+    // failure there must never fail the quotation itself.
+    try {
+      await syncClientFromEstimate(estimate);
+    } catch (e) {
+      debugPrint('client sync failed (quotation saved): $e');
+    }
     return record;
   }
 
@@ -654,7 +662,11 @@ class DataHub extends ChangeNotifier {
     _lastLocalWrite = DateTime.now();
     final record = await _fire.saveEstimate(estimate,
         id: existing.id, createdAt: existing.createdAt);
-    await syncClientFromEstimate(estimate);
+    try {
+      await syncClientFromEstimate(estimate);
+    } catch (e) {
+      debugPrint('client sync failed (quotation updated): $e');
+    }
     return record;
   }
 

@@ -100,8 +100,8 @@ void main() {
     final html = await build();
     final start = html.indexOf('Company Address &amp; Bank Details');
     final page = html.substring(start);
-    expect(page.contains('data:image/png'), isTrue);
-    expect(page.contains('Scan to pay via UPI'), isTrue);
+    expect(page.contains('data:image/jpeg'), isTrue);
+    expect(page.contains('pay-qr-frame'), isTrue);
   });
 
   test('page count is 11 with one footer per inner page', () async {

@@ -46,7 +46,10 @@ service cloud.firestore {
     // show up in the app's client list. Anonymous visitors may CREATE only;
     // they can never read or modify an existing client.
     match /clients/{id} {
-      allow create: if isPublicLead();
+      // Admin (the app) can create/read/update/delete any client.
+      // Anonymous visitors may only CREATE a website lead with the exact
+      // shape the quote form sends.
+      allow create: if isAllowed() || isPublicLead();
       allow read, update, delete: if isAllowed();
     }
 
