@@ -61,7 +61,11 @@ TextStyle _th(double size, FontWeight w, Color c, {double? ls}) => TextStyle(
     letterSpacing: ls);
 
 class CreateEstimateScreen extends StatefulWidget {
-  const CreateEstimateScreen({super.key});
+  /// When set, the form opens pre-filled from this record and saves as a
+  /// **new revision** (rather than editing the original in place).
+  final EstimateRecord? revisionOf;
+
+  const CreateEstimateScreen({super.key, this.revisionOf});
 
   @override
   State<CreateEstimateScreen> createState() => _CreateEstimateScreenState();
@@ -73,7 +77,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   bool _ready = false;
   String? _loadError;
 
-  final EstimateModel _estimate = EstimateModel();
+  EstimateModel _estimate = EstimateModel();
   EstimateRecord? _savedRecord; // set after first save (update, not duplicate)
 
   // ── Controllers ──
@@ -100,6 +104,9 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   final _pgvclCtrl = TextEditingController();
   double? _targetKw; // industrial "quick set" capacity
   final _projectTitleCtrl = TextEditingController();
+  /// True once the user edits the project title by hand; stops the title from
+  /// being regenerated from the DC capacity on later capacity changes.
+  bool _titleManuallyEdited = false;
   final _siteAddressCtrl = TextEditingController();
   final _clientGstinCtrl = TextEditingController();
   final _pay1Ctrl = TextEditingController(text: '80% Advance');
@@ -186,19 +193,23 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               ))
           .toList();
 
+      // Revision mode: copy every field from the source quotation but keep the
+      // freshly-allocated number, and do NOT bind to the original record so a
+      // save creates a new row.
+      final src = widget.revisionOf;
+      if (src != null) {
+        _estimate = src.data.copyForRevision(
+          newEstimateNumber: number,
+          revisedFromId: src.id,
+          master: master,
+        );
+      }
+
       if (!mounted) return;
       setState(() {
         _master = master;
         _ready = true;
-        // Keep the industrial text fields in sync with the model defaults.
-        final ind = _estimate.industrial;
-        _pay1Ctrl.text = ind.paymentTerm1;
-        _pay2Ctrl.text = ind.paymentTerm2;
-        _pay3Ctrl.text = ind.paymentTerm3;
-        _noteHeightCtrl.text = ind.noteStructureHeight;
-        _noteWalkwaysCtrl.text = ind.noteWalkways;
-        _noteCapacityCtrl.text = ind.noteFinalCapacity;
-        _noteCleaningCtrl.text = ind.noteCleaning;
+        _syncControllersFromEstimate();
       });
     } catch (e) {
       if (!mounted) return;
@@ -210,6 +221,50 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────
+
+  /// Pushes the current [_estimate] into every text controller so the form
+  /// reflects loaded / revised data (used on first load and in revision mode).
+  void _syncControllersFromEstimate() {
+    final e = _estimate;
+    _companyCtrl.text = e.companyName ?? '';
+    _nameCtrl.text = e.leadName;
+    _mobileCtrl.text = e.mobileNumber;
+    _descriptionCtrl.text = e.description ?? '';
+    _estimateNumberCtrl.text = e.estimateNumber;
+    _capacityCtrl.text =
+        (e.capacityKw ?? 0) > 0 ? (e.capacityKw!).toStringAsFixed(2) : '';
+    _acWiringCtrl.text = e.acWiringSqMm ?? '';
+    _dcWiringCtrl.text = e.dcWiringSqMm ?? '';
+    _inverterKwCtrl.text = e.inverterKwManual != null
+        ? e.inverterKwManual!.toStringAsFixed(2)
+        : '';
+    _panelCompanyCtrl.text = e.panelBrand ?? '';
+    _panelCountCtrl.text = e.panelCount != null ? '${e.panelCount}' : '';
+    _panelWattCtrl.text = e.panelWatt ?? '';
+    _pricePerKwCtrl.text = e.pricePerKw != null ? '${e.pricePerKw}' : '';
+    _subsidyCtrl.text = e.subsidyOverride != null ? '${e.subsidyOverride}' : '';
+    _extraKgCtrl.text = e.extraStructureKg > 0 ? '${e.extraStructureKg}' : '';
+    _pgvclCtrl.text =
+        e.pgvclManualCharge != null ? '${e.pgvclManualCharge}' : '';
+    _projectTitleCtrl.text = e.projectTitle ?? '';
+    // If the loaded title is the auto-generated one, let capacity edits keep
+    // it in sync; a custom title stays put.
+    final autoTitle = (e.capacityKw ?? 0) > 0
+        ? '${e.capacityKw!.toStringAsFixed(2)} kW Industrial Solar Project'
+        : '';
+    _titleManuallyEdited =
+        _projectTitleCtrl.text.isNotEmpty && _projectTitleCtrl.text != autoTitle;
+    _siteAddressCtrl.text = e.siteAddress ?? '';
+    _clientGstinCtrl.text = e.clientGstin ?? '';
+    final ind = e.industrial;
+    _pay1Ctrl.text = ind.paymentTerm1;
+    _pay2Ctrl.text = ind.paymentTerm2;
+    _pay3Ctrl.text = ind.paymentTerm3;
+    _noteHeightCtrl.text = ind.noteStructureHeight;
+    _noteWalkwaysCtrl.text = ind.noteWalkways;
+    _noteCapacityCtrl.text = ind.noteFinalCapacity;
+    _noteCleaningCtrl.text = ind.noteCleaning;
+  }
 
   bool get _leadDone =>
       _nameCtrl.text.trim().isNotEmpty && _mobileCtrl.text.trim().length >= 10;
@@ -470,6 +525,13 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       return;
     }
     if (!mounted) return;
+
+    // Revision mode: hand the new record back to the caller, who replaces
+    // this form with the revision's preview.
+    if (widget.revisionOf != null) {
+      Navigator.of(context).pop(record);
+      return;
+    }
 
     // Push the review on top of the form so the back button returns here
     // (with all details still entered) for further edits.
@@ -1347,8 +1409,10 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
         _field(
           controller: _projectTitleCtrl,
           hint: 'e.g. 180 kW Industrial Solar Project',
-          onChanged: (v) =>
-              _estimate.projectTitle = v.trim().isEmpty ? null : v.trim(),
+          onChanged: (v) {
+            _titleManuallyEdited = true;
+            _estimate.projectTitle = v.trim().isEmpty ? null : v.trim();
+          },
         ),
         const SizedBox(height: 12),
         _lbl('Site Address'),
@@ -1813,7 +1877,20 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       _panelCountCtrl.text = '${industrial.moduleQty}';
       _panelWattCtrl.text = '${industrial.moduleWp}';
       _inverterKwCtrl.text = industrial.inverterKw.toStringAsFixed(2);
+      _syncAutoTitle(industrial.dcKw);
     });
+  }
+
+  /// Keeps the project title in step with the DC capacity while the user has
+  /// not typed a custom title. Once edited by hand the flag flips and the
+  /// title is left alone.
+  void _syncAutoTitle(double dcKw) {
+    if (_titleManuallyEdited) return;
+    final auto = dcKw > 0
+        ? '${dcKw.toStringAsFixed(2)} kW Industrial Solar Project'
+        : '';
+    _projectTitleCtrl.text = auto;
+    _estimate.projectTitle = auto.isEmpty ? null : auto;
   }
 
   Widget _capBadge(String label, String value) => Container(

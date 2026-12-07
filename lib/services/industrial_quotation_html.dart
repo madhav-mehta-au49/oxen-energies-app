@@ -94,6 +94,8 @@ class IndustrialQuotationHtml {
         ? e.estimateNumber.trim()
         : record.id);
     tokens['QUOTE_DATE'] = _dMonY.format(record.createdAt);
+    tokens['REVISION_BADGE'] =
+        e.isRevised ? 'Revised &middot; ${e.revisionLabel}' : '';
 
     final validity = record.createdAt.add(Duration(days: ind.validityDays));
     tokens['VALIDITY_DATE'] = _dMonY.format(validity);

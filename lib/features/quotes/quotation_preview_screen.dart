@@ -15,6 +15,7 @@ import '../../services/estimate_pdf.dart';
 import '../../services/quotation_archive_service.dart';
 import '../../services/industrial_quotation_html.dart';
 import '../../services/quotation_html.dart';
+import 'create_estimate_screen.dart';
 import 'quotation_history_screen.dart';
 
 /// When set, the preview screen automatically triggers the matching action
@@ -202,6 +203,10 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
     setState(() => _busy = true);
     try {
       final bytes = await _generateAndArchive();
+      if (mounted) {
+        // Record that this quotation has been shared with the customer.
+        unawaited(context.read<DataHub>().markEstimateSent(widget.record));
+      }
       await Printing.sharePdf(bytes: bytes, filename: _fileName);
     } on TimeoutException {
       if (mounted) {
@@ -216,6 +221,24 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Opens the estimate form pre-filled from this quotation and saves the
+  /// result as a brand-new revision (the original is kept untouched).
+  Future<void> _revise() async {
+    final refreshed = await Navigator.of(context).push<EstimateRecord>(
+      MaterialPageRoute(
+        builder: (_) => CreateEstimateScreen(revisionOf: widget.record),
+      ),
+    );
+    if (!mounted || refreshed == null) return;
+    // Replace this screen so the user lands on the new revision's preview.
+    Navigator.of(context).pushReplacement(MaterialPageRoute(
+      builder: (_) => QuotationPreviewScreen(
+        record: refreshed,
+        master: widget.master,
+      ),
+    ));
   }
 
   Future<void> _download() async {
@@ -253,11 +276,32 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Quotation Preview',
-                style: TextStyle(
-                    fontFamily: 'Outfit',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700)),
+            Row(
+              children: [
+                const Text('Quotation Preview',
+                    style: TextStyle(
+                        fontFamily: 'Outfit',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700)),
+                if (widget.record.data.isRevised) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: GSColors.gold500,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(widget.record.data.revisionLabel,
+                        style: const TextStyle(
+                            fontFamily: 'Outfit',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: GSColors.navy900)),
+                  ),
+                ],
+              ],
+            ),
              Text(_fileName,
                 overflow: TextOverflow.ellipsis,
                 style:
@@ -331,22 +375,41 @@ class _QuotationPreviewScreenState extends State<QuotationPreviewScreen> {
                 ],
               ),
               const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _busy
-                      ? null
-                      : () => Navigator.of(context).popUntil((r) => r.isFirst),
-                  icon: const Icon(Icons.check_circle_outline, size: 18),
-                  label: const Text('Done'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: GSColors.green600,
-                    side: const BorderSide(color: GSColors.green600),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : _revise,
+                      icon: const Icon(Icons.copy_all_rounded, size: 18),
+                      label: const Text('Revise'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: GSColors.blue500,
+                        side: const BorderSide(color: GSColors.blue500),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _busy
+                          ? null
+                          : () =>
+                              Navigator.of(context).popUntil((r) => r.isFirst),
+                      icon: const Icon(Icons.check_circle_outline, size: 18),
+                      label: const Text('Done'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: GSColors.green600,
+                        side: const BorderSide(color: GSColors.green600),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

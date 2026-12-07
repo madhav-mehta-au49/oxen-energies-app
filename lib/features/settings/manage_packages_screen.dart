@@ -294,7 +294,9 @@ class _PackageEditorScreenState extends State<PackageEditorScreen> {
         title: Text(widget.existing == null ? 'Add Package' : 'Edit Package',
             style: const TextStyle(fontFamily: 'Outfit', fontSize: 17)),
       ),
-      body: ListView(
+      body: SafeArea(
+        top: false,
+        child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           _field('Panel Brand', _brand, hint: 'Waaree TOPCon'),
@@ -343,6 +345,7 @@ class _PackageEditorScreenState extends State<PackageEditorScreen> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

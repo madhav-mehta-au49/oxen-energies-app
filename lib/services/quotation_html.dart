@@ -433,6 +433,8 @@ class QuotationHtml {
           : record.id),
       'DATE': date,
       'QUOTE_DATE': quoteDate,
+      'REVISION_BADGE':
+          e.isRevised ? 'Revised &middot; ${e.revisionLabel}' : '',
       'VALIDITY_DATE': validity,
       'CREATED_BY': creatorName,
       'CREATED_BY_TITLE': creatorTitle,

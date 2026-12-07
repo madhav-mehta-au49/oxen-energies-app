@@ -672,6 +672,56 @@ class DataHub extends ChangeNotifier {
 
   int get estimateCount => _estimates.length;
 
+  /// All saved quotations whose customer phone matches [client]'s phone,
+  /// newest first. This is what the client detail screen lists so the owner
+  /// can see every quotation (including revisions) shared with a client.
+  List<EstimateRecord> getEstimatesForClient(ClientModel client) {
+    final phone = _normalisePhone(client.phone);
+    if (phone.isEmpty) return const [];
+    return _estimates
+        .where((r) => _normalisePhone(r.data.mobileNumber) == phone)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  }
+
+  /// Creates a new revision of [existing] using the supplied (edited) model.
+  /// Returns the newly saved record; the original record is left untouched.
+  Future<EstimateRecord> reviseEstimate({
+    required EstimateRecord existing,
+    required EstimateModel revised,
+  }) async {
+    _lastLocalWrite = DateTime.now();
+    final master = await MasterData.load();
+    String number;
+    try {
+      number = await _fire
+          .nextEstimateNumber(master.estimateNumberPrefix);
+    } catch (_) {
+      number = EstimateModel.generateNumber(
+          master.estimateNumberPrefix, _estimates.length);
+    }
+    final copy = revised.copyForRevision(
+      newEstimateNumber: number,
+      revisedFromId: existing.id,
+      master: master,
+    );
+    return addEstimate(copy);
+  }
+
+  /// Stamps the quotation as sent (used after Share succeeds) so the client
+  /// detail list can show a "Sent" state. Best-effort; never throws.
+  Future<void> markEstimateSent(EstimateRecord record) async {
+    try {
+      final updatedModel = EstimateModel.fromJson(
+        record.data.toJson(),
+        await MasterData.load(),
+      )..sentAt = DateTime.now();
+      await updateEstimate(record, updatedModel);
+    } catch (e) {
+      debugPrint('markEstimateSent failed: $e');
+    }
+  }
+
   Future<EstimateRecord?> updateEstimatePdfPath(
       String recordId, String? pdfPath) async {
     // PDF path is device-local; not synced.

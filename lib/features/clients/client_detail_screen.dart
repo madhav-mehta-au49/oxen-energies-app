@@ -13,7 +13,10 @@ import '../../providers/auth_provider.dart';
 import '../../providers/data_hub.dart';
 import '../installations/installation_screen.dart';
 import '../payments/payment_screen.dart';
+import '../quotes/create_estimate_screen.dart';
+import '../quotes/quotation_preview_screen.dart';
 import '../quotes/quote_builder_screen.dart';
+import '../../models/estimate.dart';
 import 'add_edit_client_screen.dart';
 
 /// Client detail — exact design: navy header, profile, quick actions,
@@ -50,6 +53,7 @@ class ClientDetailScreen extends StatelessWidget {
     final quote = hub.getQuoteForClient(client.id);
     final payment = hub.getPaymentForClient(client.id);
     final installation = hub.getInstallationForClient(client.id);
+    final sentQuotations = hub.getEstimatesForClient(client);
 
     return Scaffold(
       backgroundColor: GSColors.sky100,
@@ -79,6 +83,8 @@ class ClientDetailScreen extends StatelessWidget {
                   _buildPipelineCard(context, client),
                   const SizedBox(height: 14),
                   _buildFollowUpsCard(context, followUps),
+                  const SizedBox(height: 14),
+                  _buildQuotationsCard(context, client, sentQuotations),
                   const SizedBox(height: 14),
                   if (quote != null) ...[
                     _buildQuoteCard(context, quote, client),
@@ -873,6 +879,219 @@ class ClientDetailScreen extends StatelessWidget {
   }
 
   // ── Quote card ────────────────────────────────────────────────
+  // ── Quotations sent to this client (all revisions) ────────────────────────
+  Widget _buildQuotationsCard(
+      BuildContext context, ClientModel client, List<EstimateRecord> records) {
+    return _sectionCard(
+      title: 'Quotations',
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF8E1),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0x99FFE0B2)),
+        ),
+        child: Text('${records.length} sent',
+            style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFFB45309))),
+      ),
+      child: records.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Text('No quotations shared with this client yet.',
+                  style: TextStyle(fontSize: 13, color: Color(0x990F1B3D))),
+            )
+          : Column(
+              children: [
+                const SizedBox(height: 12),
+                ...records.map((r) => _quotationRow(context, client, r)),
+                const SizedBox(height: 4),
+                _newQuotationButton(context, client),
+              ],
+            ),
+    );
+  }
+
+  Widget _quotationRow(
+      BuildContext context, ClientModel client, EstimateRecord r) {
+    final e = r.data;
+    final cap = (e.capacityKw ?? 0) > 0
+        ? '${e.capacityKw!.toStringAsFixed(2)} kW'
+        : (e.industrial.dcKw > 0
+            ? '${e.industrial.dcKw.toStringAsFixed(2)} kW'
+            : '-');
+    final date = e.estimateNumber.isNotEmpty
+        ? e.estimateNumber
+        : r.id.substring(0, r.id.length > 6 ? 6 : r.id.length).toUpperCase();
+    final dateFmt = '${r.createdAt.day.toString().padLeft(2, '0')}/'
+        '${r.createdAt.month.toString().padLeft(2, '0')}/${r.createdAt.year}';
+    final sent = e.sentAt != null;
+
+    return InkWell(
+      onTap: () => _openQuotation(context, r),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xB3E2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEFF6FF),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(Icons.description_rounded,
+                  size: 20, color: GSColors.blue500),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text('Quotation $date',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontFamily: 'Outfit',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0F1B3D))),
+                      ),
+                      if (e.isRevised) ...[
+                        const SizedBox(width: 6),
+                        _miniPill('REVISED · ${e.revisionLabel}',
+                            const Color(0xFF7C3AED),
+                            const Color(0xFFF5F3FF)),
+                      ] else ...[
+                        const SizedBox(width: 6),
+                        _miniPill('ORIGINAL', const Color(0xFF64748B),
+                            const Color(0xFFF1F5F9)),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Text('$cap · $dateFmt',
+                          style: const TextStyle(
+                              fontSize: 12, color: Color(0xFF94A3B8))),
+                      const SizedBox(width: 8),
+                      _miniPill(sent ? 'SENT' : 'DRAFT',
+                          sent ? GSColors.green600 : const Color(0xFFB45309),
+                          sent
+                              ? const Color(0xFFECFDF5)
+                              : const Color(0xFFFFF8E1)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: () => _reviseQuotation(context, r),
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: const Color(0xFFF5D98F)),
+                ),
+                child: const Text('Revise',
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF8A5A00))),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _miniPill(String text, Color fg, Color bg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: fg.withValues(alpha: 0.25)),
+        ),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: 9, fontWeight: FontWeight.w800, color: fg)),
+      );
+
+  Widget _newQuotationButton(BuildContext context, ClientModel client) {
+    return InkWell(
+      onTap: () async {
+        final rec = await Navigator.of(context).push<EstimateRecord>(
+          MaterialPageRoute(builder: (_) => const CreateEstimateScreen()),
+        );
+        if (rec != null && context.mounted) {
+          await _openQuotation(context, rec);
+        }
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+              colors: [Color(0xFFF9B417), Color(0xFFFFCA28)]),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_rounded, size: 18, color: Color(0xFF050E26)),
+            SizedBox(width: 6),
+            Text('New Quotation',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF050E26))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openQuotation(
+      BuildContext context, EstimateRecord record) async {
+    final master = await MasterData.load();
+    if (!context.mounted) return;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => QuotationPreviewScreen(
+        record: record,
+        master: master,
+      ),
+    ));
+  }
+
+  Future<void> _reviseQuotation(
+      BuildContext context, EstimateRecord record) async {
+    final newRec = await Navigator.of(context).push<EstimateRecord>(
+      MaterialPageRoute(
+        builder: (_) => CreateEstimateScreen(revisionOf: record),
+      ),
+    );
+    if (newRec != null && context.mounted) {
+      await _openQuotation(context, newRec);
+    }
+  }
+
   Widget _buildQuoteCard(BuildContext context, QuoteModel quote, ClientModel client) {
     final pkg = gsPackageById(quote.packageId);
     final accepted = quote.status == 'accepted';

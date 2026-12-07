@@ -266,6 +266,12 @@
   .notes li { font-size:8.3pt; margin-bottom:1.6mm; line-height:1.5; }
 
 
+
+  .rev-badge { display:inline-block; margin-top:1.4mm; padding:.7mm 2.6mm;
+    font-family:'Outfit',sans-serif; font-size:7pt; font-weight:800;
+    letter-spacing:.6px; text-transform:uppercase; color:#071440;
+    background:#FFCA40; border-radius:99px; }
+  .rev-badge:empty { display:none; }
 </style>
 </head>
 <body>
@@ -281,6 +287,7 @@
       <h2>SOLAR ROOFTOP</h2>
       <h1>PROPOSAL</h1>
       <p>Quotation: {{ESTIMATE_NO}} <i></i> {{QUOTE_DATE}}</p>
+      <div class="rev-badge">{{REVISION_BADGE}}</div>
     </div>
   </div>
   <div class="cv-title"><small>SOLAR POWERED FUTURE</small><h1>PROPOSAL</h1></div>
@@ -380,9 +387,12 @@ grid-connected rooftop solar system under the PM Surya Ghar: Muft Bijli Yojana.<
 <table style="margin-top:2mm">
   <thead><tr>
     <th style="width:8mm">#</th><th>Description</th>
-    <th class="right" style="width:15mm">Qty</th>
-    <th class="right" style="width:24mm">Rate</th>
-    <th class="right" style="width:26mm">Amount</th>
+    <th class="right" style="width:13mm">Qty</th>
+    <th class="right" style="width:20mm">Rate</th>
+    <th class="right" style="width:17mm">Discount</th>
+    <th class="right" style="width:12mm">CGST</th>
+    <th class="right" style="width:12mm">SGST</th>
+    <th class="right" style="width:24mm">Amount</th>
   </tr></thead>
   <tbody>
     {{TABLE_ROWS}}
@@ -515,7 +525,7 @@ grid-connected rooftop solar system under the PM Surya Ghar: Muft Bijli Yojana.<
   </tbody>
 </table>
 <div class="sign">
-  <div class="line">For <b>Oxen Energies</b><br>Authorised Signatory &amp; Seal<br>
+  <div class="line">From <b>Oxen Energies</b><br>Authorised Signatory &amp; Seal<br>
     <span class="xs">Prepared by {{PREPARED_BY}}</span></div>
   <div class="line">For <b>{{CLIENT_NAME_FULL}}</b><br>Accepted By &amp; Seal<br>
     <span class="xs">Date: ____________________</span></div>

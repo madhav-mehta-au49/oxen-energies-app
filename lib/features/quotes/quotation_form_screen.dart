@@ -87,7 +87,9 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: SingleChildScrollView(
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -404,6 +406,7 @@ class _QuotationFormScreenState extends State<QuotationFormScreen> {
                 icon: Icons.chat_bubble_outline,
               ),
             ],
+          ),
           ),
         ),
       ),

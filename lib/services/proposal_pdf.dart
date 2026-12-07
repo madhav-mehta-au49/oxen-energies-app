@@ -1144,7 +1144,7 @@ class _Renderer {
       child: pw.Column(children: [
         pw.Align(
           alignment: pw.Alignment.centerRight,
-          child: pw.Text('For Oxen Energies',
+          child: pw.Text('From Oxen Energies',
               style: _t(6, bold: true, color: _s400, spacing: 0.4)),
         ),
         pw.SizedBox(height: 8),

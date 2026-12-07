@@ -769,6 +769,11 @@ class EstimateModel {
   String? createdByRole; // 'owner' | 'coowner'
   String language; // quotation language: 'en' | 'gu'
 
+  // ── Revision & delivery tracking ──
+  int revisionNo; // 0 = original, 1 = Rev.1, 2 = Rev.2 ...
+  String? revisedFromId; // id of the quotation this was revised from
+  DateTime? sentAt; // when the quotation PDF was last shared/sent
+
   // â”€â”€ Step 3: Structure Details â”€â”€
   final Map<String, int> structureQuantities; // pipe label -> meters
 
@@ -827,6 +832,9 @@ class EstimateModel {
     this.createdByName,
     this.createdByRole,
     this.language = 'en',
+    this.revisionNo = 0,
+    this.revisedFromId,
+    this.sentAt,
     Map<String, int>? structureQuantities,
     this.discountPerKw = 0,
     this.gstProfileLabel = '',
@@ -867,6 +875,27 @@ class EstimateModel {
 
   String get expiryDateFormatted =>
       DateFormat('dd MMM yyyy').format(expiryDate);
+
+  /// True when this quotation is a revision of an earlier one.
+  bool get isRevised => revisionNo > 0;
+
+  /// Short label used on badges / lists, e.g. "Rev.2".
+  String get revisionLabel => revisionNo > 0 ? 'Rev.$revisionNo' : 'Original';
+
+  /// Derive a fresh estimate for a *new* revision of this one: a new number,
+  /// bumped revision counter and a link back to the original record's id.
+  EstimateModel copyForRevision({
+    required String newEstimateNumber,
+    required String revisedFromId,
+    required MasterData master,
+  }) {
+    final copy = EstimateModel.fromJson(toJson(), master)
+      ..estimateNumber = newEstimateNumber
+      ..revisionNo = revisionNo + 1
+      ..revisedFromId = revisedFromId
+      ..sentAt = null;
+    return copy;
+  }
 
   /// Convert price-calculator results back into this estimate.
   void applyPriceCalculation(PriceCalculationResult result) {
@@ -935,6 +964,9 @@ class EstimateModel {
         'created_by_name': createdByName,
         'created_by_role': createdByRole,
         'language': language,
+        'revision_no': revisionNo,
+        'revised_from_id': revisedFromId,
+        'sent_at': sentAt?.toIso8601String(),
         'structure_quantities': structureQuantities,
         'discount_per_kw': discountPerKw,
         'gst_profile_label': gstProfileLabel,
@@ -1001,6 +1033,11 @@ class EstimateModel {
       createdByName: j['created_by_name'] as String?,
       createdByRole: j['created_by_role'] as String?,
       language: j['language'] as String? ?? 'en',
+      revisionNo: (j['revision_no'] as num?)?.toInt() ?? 0,
+      revisedFromId: j['revised_from_id'] as String?,
+      sentAt: j['sent_at'] != null
+          ? DateTime.tryParse(j['sent_at'] as String)
+          : null,
       structureQuantities: structureQty,
       discountPerKw: (j['discount_per_kw'] as num?)?.toDouble() ?? 0,
       gstProfileLabel: j['gst_profile_label'] as String? ?? '',
@@ -1048,7 +1085,6 @@ class EstimateRecord {
         updatedAt: updatedAt,
         pdfPath: pdfPath ?? this.pdfPath,
       );
-
   Map<String, dynamic> toJson() => {
         'id': id,
         'data': data.toJson(),

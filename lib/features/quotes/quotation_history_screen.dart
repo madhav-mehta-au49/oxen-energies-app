@@ -74,7 +74,10 @@ class _QuotationHistoryScreenState extends State<QuotationHistoryScreen> {
             ),
         ],
       ),
-      body: Column(
+      body: SafeArea(
+        top: false,
+        bottom: true,
+        child: Column(
         children: [
           // ── Search bar ──
           Padding(
@@ -151,6 +154,7 @@ class _QuotationHistoryScreenState extends State<QuotationHistoryScreen> {
                   ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -316,6 +320,25 @@ class _QuotationTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (e.isRevised) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF5F3FF),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                              color: const Color(0xFF7C3AED)
+                                  .withValues(alpha: 0.3)),
+                        ),
+                        child: Text('Rev.${e.revisionNo}',
+                            style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF7C3AED))),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),

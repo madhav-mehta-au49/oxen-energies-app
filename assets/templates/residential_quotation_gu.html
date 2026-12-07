@@ -270,6 +270,12 @@
   .notes li { font-size:8.3pt; margin-bottom:1.6mm; line-height:1.5; }
 
 
+
+  .rev-badge { display:inline-block; margin-top:1.4mm; padding:.7mm 2.6mm;
+    font-family:'Outfit',sans-serif; font-size:7pt; font-weight:800;
+    letter-spacing:.6px; text-transform:uppercase; color:#071440;
+    background:#FFCA40; border-radius:99px; }
+  .rev-badge:empty { display:none; }
 </style>
 </head>
 <body>
@@ -285,6 +291,7 @@
       <h2>સોલાર છત</h2>
       <h1>પ્રસ્તાવ</h1>
       <p>ભાવપત્રક: {{ESTIMATE_NO}} <i></i> {{QUOTE_DATE}}</p>
+      <div class="rev-badge">{{REVISION_BADGE}}</div>
     </div>
   </div>
   <div class="cv-title"><small>સોલાર ઊર્જિત ભવિષ્ય</small><h1>પ્રસ્તાવ</h1></div>
@@ -384,9 +391,12 @@
 <table style="margin-top:2mm">
   <thead><tr>
     <th style="width:8mm">#</th><th>વર્ણન</th>
-    <th class="right" style="width:15mm">જથ્થો</th>
-    <th class="right" style="width:24mm">દર</th>
-    <th class="right" style="width:26mm">રકમ</th>
+    <th class="right" style="width:13mm">જથ્થો</th>
+    <th class="right" style="width:20mm">દર</th>
+    <th class="right" style="width:17mm">ડિસ્કાઉન્ટ</th>
+    <th class="right" style="width:12mm">CGST</th>
+    <th class="right" style="width:12mm">SGST</th>
+    <th class="right" style="width:24mm">રકમ</th>
   </tr></thead>
   <tbody>
     {{TABLE_ROWS}}
@@ -519,9 +529,9 @@
   </tbody>
 </table>
 <div class="sign">
-  <div class="line">ઓક્સન એનર્જીસ વતી<br>અધિકૃત સહી અને સ્ટેમ્પ<br>
+  <div class="line">તરફથી <b>ઓક્સન એનર્જીસ</b><br>અધિકૃત સહી અને સ્ટેમ્પ<br>
     <span class="xs">તૈયાર કરનાર: {{PREPARED_BY}}</span></div>
-  <div class="line">{{CLIENT_NAME_FULL}} વતી<br>સ્વીકૃત અને સ્ટેમ્પ<br>
+  <div class="line">પ્રતિ <b>{{CLIENT_NAME_FULL}}</b><br>સ્વીકૃત અને સ્ટેમ્પ<br>
     <span class="xs">તારીખ: ____________________</span></div>
 </div>
 <footer class="pfoot">

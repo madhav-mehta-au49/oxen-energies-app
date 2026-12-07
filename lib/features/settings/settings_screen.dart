@@ -485,8 +485,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _simpleInfoRow('Company', 'Oxen Energies'),
         _addressRow('Address',
             'Waaree Solar Power Center, Hirji Mistry Road, Jamnagar - 361005'),
-        _dotInfoRow('Panel Brand', const Color(0xFF3B82F6), 'Adani TOPCon (G2G)'),
-        _dotInfoRow('Inverter Brand', const Color(0xFFF59E0B), 'Polycab'),
       ],
     );
   }
@@ -765,29 +763,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: const TextStyle(
                     fontSize: 12, color: _dark, height: 1.4)),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _dotInfoRow(String label, Color dotColor, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label,
-                style: const TextStyle(fontSize: 13, color: _slate)),
-          ),
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
-          ),
-          const SizedBox(width: 6),
-          Text(value,
-              style: const TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w600, color: _dark)),
         ],
       ),
     );
