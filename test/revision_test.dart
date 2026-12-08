@@ -66,6 +66,7 @@ void main() {
       estimateNumber: 'EST-R1',
       capacityKw: 60,
       revisionNo: 1,
+      revisedFromId: 'orig-1',
       industrial: const IndustrialInputs(
         moduleWp: 600,
         moduleQty: 100,
@@ -116,5 +117,18 @@ void main() {
     );
     // The CSS class exists, but the badge text is empty for an original.
     expect(html.contains('Revised &middot;'), isFalse);
+  });
+
+  test('a stray revision counter without revisedFromId is NOT revised', () {
+    // Guards the reported bug: an original quotation that somehow carried a
+    // non-zero counter must never be shown as a revision.
+    final stray = EstimateModel(revisionNo: 2, estimateNumber: 'EST-X');
+    expect(stray.isRevised, isFalse);
+    expect(stray.revisionLabel, 'Original');
+
+    final real = EstimateModel(
+        revisionNo: 2, revisedFromId: 'orig', estimateNumber: 'EST-Y');
+    expect(real.isRevised, isTrue);
+    expect(real.revisionLabel, 'Rev.2');
   });
 }

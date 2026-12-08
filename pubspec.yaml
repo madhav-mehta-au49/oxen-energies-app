@@ -1,7 +1,7 @@
 name: oxen_energies_client_app
 description: "Oxen Energies - Client Management App"
 publish_to: 'none'
-version: 1.0.6+7
+version: 1.0.7+8
 
 environment:
   sdk: ^3.11.4

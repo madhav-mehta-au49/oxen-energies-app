@@ -876,11 +876,15 @@ class EstimateModel {
   String get expiryDateFormatted =>
       DateFormat('dd MMM yyyy').format(expiryDate);
 
-  /// True when this quotation is a revision of an earlier one.
-  bool get isRevised => revisionNo > 0;
+  /// True when this quotation is a revision of an earlier one. A quotation is
+  /// only ever a revision when it was derived from another (`revisedFromId`
+  /// is set); the raw counter alone is not trustworthy if it ever leaks onto
+  /// an original row.
+  bool get isRevised =>
+      revisionNo > 0 && (revisedFromId?.isNotEmpty ?? false);
 
   /// Short label used on badges / lists, e.g. "Rev.2".
-  String get revisionLabel => revisionNo > 0 ? 'Rev.$revisionNo' : 'Original';
+  String get revisionLabel => isRevised ? 'Rev.$revisionNo' : 'Original';
 
   /// Derive a fresh estimate for a *new* revision of this one: a new number,
   /// bumped revision counter and a link back to the original record's id.

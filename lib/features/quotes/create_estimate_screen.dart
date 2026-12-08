@@ -21,7 +21,6 @@ import '../../core/constants.dart';
 import '../../core/default_packages.dart';
 import '../../core/industrial_pricing.dart';
 import '../../core/oxen_pricing.dart';
-import '../../core/panel_image.dart';
 import '../../core/input_formatters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/searchable_selector_sheet.dart';
@@ -537,6 +536,13 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       ..createdByName = context.read<AuthProvider>().currentUser?.name
       ..createdByRole = context.read<AuthProvider>().currentUser?.role;
 
+    // A brand-new (non-revision) quotation is never a revision, even if the
+    // model happened to carry a stale counter.
+    if (widget.revisionOf == null) {
+      _estimate.revisionNo = 0;
+      _estimate.revisedFromId = null;
+    }
+
     late EstimateRecord record;
     try {
       record = _savedRecord == null
@@ -953,8 +959,6 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   Widget _systemCard() {
     if (_isCommercial) return _industrialCard();
     final s = _selectedPackage;
-    final panels = _estimate.panelCount ?? s?.panels ?? 0;
-    final cols = panels == 0 ? 0 : ((panels + 1) ~/ 2);
     final effKw = _estimate.capacityKw ?? s?.kw ?? 0;
     return _card(
       children: [
@@ -1025,101 +1029,6 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
             ]),
           ),
         ),
-        const SizedBox(height: 14),
-        if (s != null)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: Stack(
-              children: [
-                SizedBox(
-                  height: 128,
-                  width: double.infinity,
-                  child: FutureBuilder<String?>(
-                    future: PanelImage.resolve(panels),
-                    builder: (context, snap) {
-                      final path = snap.data;
-                      if (path == null) {
-                        return Container(
-                          color: _navyDark,
-                          alignment: Alignment.center,
-                          child: Text('$panels-panel array',
-                              style: _t(12, FontWeight.w600, Colors.white70)),
-                        );
-                      }
-                      return Image.asset(path,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          errorBuilder: (_, _, _) => Container(
-                                color: _navyDark,
-                                alignment: Alignment.center,
-                                child: Text('$panels-panel array',
-                                    style: _t(12, FontWeight.w600,
-                                        Colors.white70)),
-                              ));
-                    },
-                  ),
-                ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          _navyDark.withValues(alpha: 0.9),
-                          _navyDark.withValues(alpha: 0.25),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 10,
-                  left: 10,
-                  child: _imgBadge(
-                      '3D Roof Simulation • $panels Panels (2×$cols Array)'),
-                ),
-                if (_estimate.structureCostOverride != null)
-                  Positioned(
-                    bottom: 10,
-                    right: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: _navyDark.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                            color: _gold.withValues(alpha: 0.4)),
-                      ),
-                      child: Text('Elevated GI Frame (8.5ft)',
-                          style: _t(11, FontWeight.w700, _goldLight)),
-                    ),
-                  ),
-                Positioned(
-                  bottom: 10,
-                  left: 10,
-                  child: Text('Orientation: South (Azimuth 180° • Tilt 22°)',
-                      style: _t(10, FontWeight.w500,
-                          Colors.white.withValues(alpha: 0.9))),
-                ),
-              ],
-            ),
-          ),
-        if (s == null)
-          Container(
-            height: 110,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _bgSky,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _borderSky),
-            ),
-            child: Text('Select a package to preview the array design',
-                style: _t(12, FontWeight.w500, _labelMuted)),
-          ),
-
         // Editable capacity + module count so the operator can tune a package
         // (e.g. 2.18 kW / 4 modules -> 1.80 kW / 6 modules) and have the change
         // flow through the whole quotation, not just the BOM.
@@ -2086,23 +1995,6 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     );
   }
 
-  Widget _imgBadge(String text) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: _navyDark.withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-        ),
-        child: Row(children: [
-          Container(
-              width: 8,
-              height: 8,
-              decoration:
-                  const BoxDecoration(shape: BoxShape.circle, color: _gold)),
-          const SizedBox(width: 6),
-          Text(text, style: _th(11, FontWeight.w700, Colors.white)),
-        ]),
-      );
 
   Widget _totalPayableBanner() {
     final pkg = _selectedPackage;
