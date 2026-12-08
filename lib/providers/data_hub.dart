@@ -290,6 +290,72 @@ class DataHub extends ChangeNotifier {
     _loading = false;
     _error = null;
     notifyListeners();
+    // One-time cleanup of any duplicate client rows (same phone) that older
+    // builds may have created. Never blocks the UI.
+    if (!_dedupedClients) {
+      _dedupedClients = true;
+      _dedupeClientsByPhone();
+    }
+  }
+
+  bool _dedupedClients = false;
+
+  /// Merges client rows that share the same normalised phone, keeping the most
+  /// advanced pipeline stage (and the earliest createdAt), then deletes the
+  /// remaining duplicates from Firestore. Idempotent and best-effort.
+  Future<void> _dedupeClientsByPhone() async {
+    final groups = <String, List<ClientModel>>{};
+    for (final c in _clients) {
+      final p = _normalisePhone(c.phone);
+      if (p.isEmpty) continue; // never merge rows without a usable phone
+      groups.putIfAbsent(p, () => []).add(c);
+    }
+    for (final entry in groups.entries) {
+      final rows = entry.value;
+      if (rows.length < 2) continue;
+      rows.sort((a, b) {
+        final sa = _stageRank(a.status);
+        final sb = _stageRank(b.status);
+        if (sa != sb) return sb.compareTo(sa); // more advanced first
+        return a.createdAt.compareTo(b.createdAt); // oldest first
+      });
+      final keep = rows.first;
+      // Merge useful fields from the duplicates into the keeper.
+      var merged = keep.copyWith(updatedAt: DateTime.now());
+      for (final dup in rows.skip(1)) {
+        if ((merged.monthlyBill == 0) && dup.monthlyBill > 0) {
+          merged = merged.copyWith(monthlyBill: dup.monthlyBill);
+        }
+        if ((merged.preferredPackage == 'not-sure' ||
+                merged.preferredPackage.isEmpty) &&
+            dup.preferredPackage != 'not-sure' &&
+            dup.preferredPackage.isNotEmpty) {
+          merged = merged.copyWith(preferredPackage: dup.preferredPackage);
+        }
+        if ((merged.notes == null || merged.notes!.isEmpty) &&
+            (dup.notes != null && dup.notes!.isNotEmpty)) {
+          merged = merged.copyWith(notes: dup.notes);
+        }
+      }
+      try {
+        await updateClient(merged);
+        for (final dup in rows.skip(1)) {
+          if (dup.id == keep.id) continue;
+          await _fire.deleteClient(dup.id);
+          _clients.removeWhere((c) => c.id == dup.id);
+        }
+        notifyListeners();
+      } catch (e) {
+        debugPrint('client dedupe failed for ${entry.key}: $e');
+      }
+    }
+  }
+
+  static int _stageRank(String s) {
+    const order = ['new', 'contacted', 'site-visit', 'quoted', 'booked',
+        'installed', 'subsidized'];
+    final i = order.indexOf(s);
+    return i == -1 ? 0 : i;
   }
 
   void _onEstimates(List<EstimateRecord> list) {
@@ -370,11 +436,23 @@ class DataHub extends ChangeNotifier {
 
   Future<void> addClient(ClientModel client) async {
     _lastLocalWrite = DateTime.now();
+    // Optimistically reflect the new row in memory so an immediate follow-up
+    // quotation for the same phone dedupes against it (the Firestore listener
+    // will reconcile shortly after).
+    if (!_clients.any((c) => c.id == client.id)) {
+      _clients = [client, ..._clients];
+      notifyListeners();
+    }
     await _fire.saveClient(client); // the listener refreshes _clients
   }
 
   Future<void> updateClient(ClientModel client) async {
     _lastLocalWrite = DateTime.now();
+    final i = _clients.indexWhere((c) => c.id == client.id);
+    if (i != -1) {
+      _clients = List<ClientModel>.from(_clients)..[i] = client;
+      notifyListeners();
+    }
     await _fire.saveClient(client);
   }
 

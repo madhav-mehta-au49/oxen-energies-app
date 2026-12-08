@@ -327,8 +327,32 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     });
   }
 
-  void _openLeadStageSelector() {
-    SearchableSelectorSheet.show<LeadStageOpt>(
+  /// Applies an edited residential capacity (kW) and/or module count and
+  /// propagates it everywhere the quotation reads its size from.
+  void _applyResidentialSize({double? kw, int? panels}) {
+    setState(() {
+      if (kw != null && kw > 0) _estimate.capacityKw = kw;
+      if (panels != null && panels > 0) _estimate.panelCount = panels;
+
+      // Keep the priced amount in step: amount = pricePerKw * kW.
+      final perKw = _estimate.pricePerKw ?? 0;
+      final k = _estimate.capacityKw ?? 0;
+      if (perKw > 0 && k > 0) {
+        _priceCtrl.text = '${(perKw * k).round()}';
+      }
+
+      // Mirror the module count on the Bill-of-Materials solar-panel line so
+      // the two never disagree.
+      final pnl = _estimate.panelCount ?? 0;
+      if (pnl > 0) {
+        final pi = _estimate.bomLines
+            .indexWhere((b) => b.name.toLowerCase().contains('solar panel'));
+        if (pi != -1) _estimate.bomLines[pi].qty = pnl;
+      }
+    });
+  }
+
+  void _openLeadStageSelector() {    SearchableSelectorSheet.show<LeadStageOpt>(
       context: context,
       title: 'Lead Stage',
       hint: 'Search stages...',
@@ -929,8 +953,9 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
   Widget _systemCard() {
     if (_isCommercial) return _industrialCard();
     final s = _selectedPackage;
-    final panels = s?.panels ?? 0;
+    final panels = _estimate.panelCount ?? s?.panels ?? 0;
     final cols = panels == 0 ? 0 : ((panels + 1) ~/ 2);
+    final effKw = _estimate.capacityKw ?? s?.kw ?? 0;
     return _card(
       children: [
         _sectionHeader(
@@ -970,7 +995,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                 decoration: BoxDecoration(
                     color: _navy, borderRadius: BorderRadius.circular(12)),
                 child: Text(
-                    s == null ? '—' : '${s.kw.toStringAsFixed(2)}k',
+                    s == null ? '—' : '${effKw.toStringAsFixed(2)}k',
                     style: _th(13, FontWeight.w800, _gold)),
               ),
               const SizedBox(width: 12),
@@ -1010,14 +1035,14 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                   height: 128,
                   width: double.infinity,
                   child: FutureBuilder<String?>(
-                    future: PanelImage.resolve(s.panels),
+                    future: PanelImage.resolve(panels),
                     builder: (context, snap) {
                       final path = snap.data;
                       if (path == null) {
                         return Container(
                           color: _navyDark,
                           alignment: Alignment.center,
-                          child: Text('${s.panels}-panel array',
+                          child: Text('$panels-panel array',
                               style: _t(12, FontWeight.w600, Colors.white70)),
                         );
                       }
@@ -1027,7 +1052,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
                           errorBuilder: (_, _, _) => Container(
                                 color: _navyDark,
                                 alignment: Alignment.center,
-                                child: Text('${s.panels}-panel array',
+                                child: Text('$panels-panel array',
                                     style: _t(12, FontWeight.w600,
                                         Colors.white70)),
                               ));
@@ -1094,6 +1119,58 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
             child: Text('Select a package to preview the array design',
                 style: _t(12, FontWeight.w500, _labelMuted)),
           ),
+
+        // Editable capacity + module count so the operator can tune a package
+        // (e.g. 2.18 kW / 4 modules -> 1.80 kW / 6 modules) and have the change
+        // flow through the whole quotation, not just the BOM.
+        if (s != null) ...[
+          const SizedBox(height: 14),
+          _lbl('Capacity & Modules'),
+          Row(children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _lbl('Capacity (kW)'),
+                  _field(
+                    controller: _capacityCtrl,
+                    suffixText: 'kW',
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (v) => _applyResidentialSize(
+                      kw: double.tryParse(v.trim()),
+                      panels: _estimate.panelCount,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _lbl('No. of Modules'),
+                  _field(
+                    controller: _panelCountCtrl,
+                    suffixText: 'nos',
+                    keyboardType: TextInputType.number,
+                    onChanged: (v) => _applyResidentialSize(
+                      kw: _estimate.capacityKw,
+                      panels: int.tryParse(v.trim()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Text(
+            'Changes apply everywhere in the quotation (cover, cost breakup, '
+            'system details and array design).',
+            style: _t(10.5, FontWeight.w500, _labelMuted, h: 1.35),
+          ),
+        ],
         const SizedBox(height: 14),
         Row(children: [
           Expanded(
@@ -2185,7 +2262,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
           ),
         ),
         _qtyBtn(Icons.remove_rounded, () {
-          if (l.qty > 1) setState(() => l.qty--);
+          if (l.qty > 1) setState(() => _setBomQty(l, l.qty - 1));
         }),
         SizedBox(
           width: 34,
@@ -2193,7 +2270,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               textAlign: TextAlign.center,
               style: _t(14, FontWeight.w700, _navy)),
         ),
-        _qtyBtn(Icons.add_rounded, () => setState(() => l.qty++)),
+        _qtyBtn(Icons.add_rounded, () => setState(() => _setBomQty(l, l.qty + 1))),
         const SizedBox(width: 6),
         _qtyBtn(Icons.edit_outlined, () => _addBomMaterial(index)),
         const SizedBox(width: 6),
@@ -2213,6 +2290,20 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
         ),
       ]),
     );
+  }
+
+  /// Sets a BOM line quantity. For the residential solar-panel line this is
+  /// also the module count, so keep [_estimate.panelCount] (and the field) in
+  /// sync — otherwise editing here would only change the BOM page.
+  void _setBomQty(BomLine l, int qty) {
+    final q = qty < 1 ? 1 : qty;
+    l.qty = q;
+    if (!_isCommercial &&
+        l.name.toLowerCase().contains('solar panel')) {
+      _estimate.panelCount = q;
+      final pText = '$q';
+      if (_panelCountCtrl.text != pText) _panelCountCtrl.text = pText;
+    }
   }
 
   Widget _qtyBtn(IconData icon, VoidCallback onTap) => GestureDetector(

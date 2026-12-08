@@ -891,7 +891,7 @@ class ClientDetailScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           border: Border.all(color: const Color(0x99FFE0B2)),
         ),
-        child: Text('${records.length} sent',
+        child: Text('${records.length} ${records.length == 1 ? 'quotation' : 'quotations'}',
             style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -917,109 +917,163 @@ class ClientDetailScreen extends StatelessWidget {
   Widget _quotationRow(
       BuildContext context, ClientModel client, EstimateRecord r) {
     final e = r.data;
-    final cap = (e.capacityKw ?? 0) > 0
-        ? '${e.capacityKw!.toStringAsFixed(2)} kW'
-        : (e.industrial.dcKw > 0
+    final isCommercial = e.clientType == 'business';
+    final cap = isCommercial
+        ? (e.industrial.dcKw > 0
             ? '${e.industrial.dcKw.toStringAsFixed(2)} kW'
-            : '-');
-    final date = e.estimateNumber.isNotEmpty
+            : (e.capacityKw ?? 0) > 0
+                ? '${e.capacityKw!.toStringAsFixed(2)} kW'
+                : '-')
+        : (e.capacityKw ?? 0) > 0
+            ? '${e.capacityKw!.toStringAsFixed(2)} kW'
+            : '-';
+    final panels = e.panelCount ?? 0;
+    final number = e.estimateNumber.isNotEmpty
         ? e.estimateNumber
-        : r.id.substring(0, r.id.length > 6 ? 6 : r.id.length).toUpperCase();
-    final dateFmt = '${r.createdAt.day.toString().padLeft(2, '0')}/'
-        '${r.createdAt.month.toString().padLeft(2, '0')}/${r.createdAt.year}';
+        : 'QUOTE-${r.id.substring(0, r.id.length > 6 ? 6 : r.id.length).toUpperCase()}';
+    final dateFmt = '${r.createdAt.day.toString().padLeft(2, '0')} '
+        '${_monthShort(r.createdAt.month)} ${r.createdAt.year}';
     final sent = e.sentAt != null;
 
-    return InkWell(
-      onTap: () => _openQuotation(context, r),
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xB3E2E8F0)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.description_rounded,
-                  size: 20, color: GSColors.blue500),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text('Quotation $date',
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F1B3D))),
-                      ),
-                      if (e.isRevised) ...[
-                        const SizedBox(width: 6),
-                        _miniPill('REVISED · ${e.revisionLabel}',
-                            const Color(0xFF7C3AED),
-                            const Color(0xFFF5F3FF)),
-                      ] else ...[
-                        const SizedBox(width: 6),
-                        _miniPill('ORIGINAL', const Color(0xFF64748B),
-                            const Color(0xFFF1F5F9)),
-                      ],
-                    ],
+    final sizeLabel = panels > 0 && !isCommercial
+        ? '$cap \u00b7 $panels modules'
+        : cap;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top: icon + number + revise button
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 8, 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                  const SizedBox(height: 3),
-                  Row(
+                  child: const Icon(Icons.description_rounded,
+                      size: 19, color: GSColors.blue500),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('$cap · $dateFmt',
+                      Text(number,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontSize: 12, color: Color(0xFF94A3B8))),
-                      const SizedBox(width: 8),
-                      _miniPill(sent ? 'SENT' : 'DRAFT',
-                          sent ? GSColors.green600 : const Color(0xFFB45309),
-                          sent
-                              ? const Color(0xFFECFDF5)
-                              : const Color(0xFFFFF8E1)),
+                              fontFamily: 'Outfit',
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F1B3D))),
+                      const SizedBox(height: 2),
+                      Text(dateFmt,
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Color(0xFF94A3B8))),
                     ],
                   ),
+                ),
+                InkWell(
+                  onTap: () => _reviseQuotation(context, r),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF8E1),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFFF5D98F)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.copy_all_rounded,
+                            size: 13, color: Color(0xFF8A5A00)),
+                        SizedBox(width: 4),
+                        Text('Revise',
+                            style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF8A5A00))),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Divider
+          const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
+          // Bottom: size · badges, and an open chevron
+          InkWell(
+            onTap: () => _openQuotation(context, r),
+            borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(16)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              child: Row(
+                children: [
+                  const Icon(Icons.wb_sunny_outlined,
+                      size: 14, color: GSColors.blue500),
+                  const SizedBox(width: 5),
+                  Text(sizeLabel,
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF0F1B3D))),
+                  const SizedBox(width: 8),
+                  if (e.isRevised)
+                    _miniPill(e.revisionLabel, const Color(0xFF7C3AED),
+                        const Color(0xFFF5F3FF)),
+                  const Spacer(),
+                  _statusPill(sent),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.chevron_right_rounded,
+                      size: 20, color: Color(0xFF94A3B8)),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: () => _reviseQuotation(context, r),
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF8E1),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: const Color(0xFFF5D98F)),
-                ),
-                child: const Text('Revise',
-                    style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF8A5A00))),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+
+  Widget _statusPill(bool sent) {
+    final fg = sent ? GSColors.green600 : const Color(0xFFB45309);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fg),
+        ),
+        const SizedBox(width: 4),
+        Text(sent ? 'Sent' : 'Draft',
+            style: TextStyle(
+                fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+      ],
+    );
+  }
+
+  static String _monthShort(int m) {
+    const names = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return (m >= 1 && m <= 12) ? names[m - 1] : '';
   }
 
   Widget _miniPill(String text, Color fg, Color bg) => Container(
