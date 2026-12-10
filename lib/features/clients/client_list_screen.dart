@@ -9,7 +9,10 @@ import 'client_detail_screen.dart';
 
 /// Client / lead list — exact design: navy header + search + chips + cards.
 class ClientListScreen extends StatefulWidget {
-  const ClientListScreen({super.key});
+  /// Optional initial status filter (e.g. 'new' for the New Leads card).
+  final String? initialStatus;
+
+  const ClientListScreen({super.key, this.initialStatus});
 
   @override
   State<ClientListScreen> createState() => _ClientListScreenState();
@@ -21,6 +24,26 @@ class _ClientListScreenState extends State<ClientListScreen> {
   String _filterArea = 'all';
   String? _filterStatus;
   bool _showFilters = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _filterStatus = widget.initialStatus;
+    // When opened filtered to a single status (e.g. New Leads) hide the
+    // area/status chip panel so the list reads as a focused lead list.
+    _showFilters = widget.initialStatus == null;
+  }
+
+  String get _headerTitle {
+    switch (widget.initialStatus) {
+      case GSClientStatus.newLead:
+        return 'New Leads';
+      case GSClientStatus.quoted:
+        return 'Quoted Clients';
+      default:
+        return 'Clients';
+    }
+  }
 
   @override
   void dispose() {
@@ -84,7 +107,7 @@ class _ClientListScreenState extends State<ClientListScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('${filtered.length} clients',
+                Text('${filtered.length} ${widget.initialStatus == GSClientStatus.newLead ? 'leads' : 'clients'}',
                     style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -172,19 +195,19 @@ class _ClientListScreenState extends State<ClientListScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Clients',
-                        style: TextStyle(
+                    Text(_headerTitle,
+                        style: const TextStyle(
                             fontFamily: 'Outfit',
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                             letterSpacing: -0.3)),
                     Text('Jamnagar',
-                        style: TextStyle(
+                        style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: Color(0xBFEAF4FF))),

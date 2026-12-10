@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/solar_visuals.dart';
 import '../../features/clients/client_list_screen.dart';
@@ -310,7 +311,14 @@ class DashboardScreen extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: _StatCard(item: items[0])),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const ClientListScreen(
+                        initialStatus: GSClientStatus.newLead))),
+                child: _StatCard(item: items[0]),
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(child: _StatCard(item: items[1])),
           ],
@@ -321,7 +329,8 @@ class DashboardScreen extends StatelessWidget {
             Expanded(
               child: GestureDetector(
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const ClientListScreen())),
+                    builder: (_) => const ClientListScreen(
+                        initialStatus: GSClientStatus.quoted))),
                 child: _StatCard(item: items[2]),
               ),
             ),
