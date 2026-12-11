@@ -68,8 +68,6 @@ class _InstallationScreenState extends State<InstallationScreen> {
                         const SizedBox(height: 16),
                         _buildTimeline(context, hub, installation),
                         const SizedBox(height: 16),
-                        _buildPhotos(context, hub, installation),
-                        const SizedBox(height: 16),
                         _buildWarranty(installation),
                         const SizedBox(height: 16),
                         _buildNotes(context, hub, installation),
@@ -142,27 +140,9 @@ class _InstallationScreenState extends State<InstallationScreen> {
                   ],
                 ),
               ),
-              InkWell(
-                onTap: () => _addPhoto(context, hub, installation),
-                customBorder: const CircleBorder(),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [_gold, _goldLight],
-                    ),
-                    boxShadow: [
-                      BoxShadow(color: _gold.withValues(alpha: 0.4), blurRadius: 10),
-                    ],
-                  ),
-                  child:
-                      const Icon(Icons.photo_camera_rounded, color: _navy900, size: 20),
-                ),
-              ),
+              // Photos are hidden: keep a same-width spacer so the title stays
+              // centred next to the back button.
+              const SizedBox(width: 40, height: 40),
             ],
           ),
         ),

@@ -8,7 +8,7 @@ import '../../models/payment.dart';
 import '../../providers/data_hub.dart';
 import '../../services/storage_service.dart';
 
-/// Payments & Documents — exact design: navy header, summary banner,
+/// Payments — exact design: navy header, summary banner,
 /// milestones, documents, fixed bottom bar.
 class PaymentScreen extends StatefulWidget {
   final String clientId;
@@ -72,8 +72,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   _buildMilestones(
                       context, hub, payment, registrationAmt, balanceAmt),
                   const SizedBox(height: 16),
-                  _buildDocuments(context, hub, payment),
-                  const SizedBox(height: 16),
                   _buildDbtNote(),
                 ],
               ),
@@ -128,7 +126,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            'Payments & Documents',
+                            'Payments',
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontFamily: 'Outfit',
