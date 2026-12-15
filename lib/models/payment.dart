@@ -33,10 +33,15 @@ class DocumentStatus {
       );
 }
 
-/// Payment model — mirrors the Firestore `payments` document.
+/// Payment model - mirrors the Firestore `payments` document.
 class PaymentModel {
   final String id;
   final String clientId;
+
+  /// Total project cost (the client's quotation grand total). 0 = unknown.
+  final int totalAmount;
+
+  /// Registration / advance token amount.
   final int registrationAmount;
   final bool registrationPaid;
   final DateTime? registrationDate;
@@ -49,6 +54,7 @@ class PaymentModel {
   PaymentModel({
     required this.id,
     required this.clientId,
+    this.totalAmount = 0,
     this.registrationAmount = 10000,
     this.registrationPaid = false,
     this.registrationDate,
@@ -64,6 +70,7 @@ class PaymentModel {
   factory PaymentModel.fromJson(Map<String, dynamic> json) => PaymentModel(
         id: json['id'] as String,
         clientId: json['clientId'] as String,
+        totalAmount: (json['totalAmount'] as num?)?.toInt() ?? 0,
         registrationAmount:
             (json['registrationAmount'] as num?)?.toInt() ?? 10000,
         registrationPaid: json['registrationPaid'] as bool? ?? false,
@@ -85,6 +92,7 @@ class PaymentModel {
   Map<String, dynamic> toJson() => {
         'id': id,
         'clientId': clientId,
+        'totalAmount': totalAmount,
         'registrationAmount': registrationAmount,
         'registrationPaid': registrationPaid,
         'registrationDate': registrationDate?.toIso8601String(),
@@ -103,14 +111,28 @@ class PaymentModel {
       ? DateFormat('dd MMM yyyy').format(balanceDate!)
       : '';
 
-  int get amountDue => balancePaid
-      ? 0
-      : (registrationPaid ? 0 : registrationAmount);
+  /// Balance due after the registration advance (never negative).
+  int get balanceAmount {
+    final b = totalAmount - registrationAmount;
+    return b > 0 ? b : 0;
+  }
+
+  /// Amount actually received so far.
+  int get paidAmount =>
+      (registrationPaid ? registrationAmount : 0) +
+      (balancePaid ? balanceAmount : 0);
+
+  bool get fullyPaid => totalAmount > 0
+      ? paidAmount >= totalAmount
+      : (registrationPaid && balancePaid);
+
+  int get amountDue => totalAmount > 0 ? totalAmount - paidAmount : 0;
 
   bool get allDocsUploaded =>
       electricityBill.uploaded && aadhaar.uploaded && cancelledCheque.uploaded;
 
   PaymentModel copyWith({
+    int? totalAmount,
     bool? registrationPaid,
     DateTime? registrationDate,
     bool? balancePaid,
@@ -122,6 +144,7 @@ class PaymentModel {
       PaymentModel(
         id: id,
         clientId: clientId,
+        totalAmount: totalAmount ?? this.totalAmount,
         registrationAmount: registrationAmount,
         registrationPaid: registrationPaid ?? this.registrationPaid,
         registrationDate: registrationDate ?? this.registrationDate,

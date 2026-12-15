@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/constants.dart';
+import '../core/oxen_pricing.dart';
+import '../core/industrial_pricing.dart';
 import '../core/alarm_launcher.dart';
 import '../models/app_settings.dart';
 import '../models/client.dart';
@@ -457,7 +459,25 @@ class DataHub extends ChangeNotifier {
   }
 
   Future<void> deleteClient(String id) async {
+    // Delete linked documents from Firestore too, otherwise they reload on the
+    // next app launch (payments in particular made the revenue reappear).
+    final pays = _payments.where((p) => p.clientId == id).toList();
+    final fus = _followUps.where((f) => f.clientId == id).toList();
+    final qs = _quotes.where((q) => q.clientId == id).toList();
+    final ins = _installations.where((i) => i.clientId == id).toList();
     await _fire.deleteClient(id);
+    for (final p in pays) {
+      try { await _fire.deletePayment(p.id); } catch (e) { debugPrint('deletePayment failed: $e'); }
+    }
+    for (final f in fus) {
+      try { await _fire.deleteFollowUp(f.id); } catch (e) { debugPrint('deleteFollowUp failed: $e'); }
+    }
+    for (final q in qs) {
+      try { await _fire.deleteQuote(q.id); } catch (e) { debugPrint('deleteQuote failed: $e'); }
+    }
+    for (final i in ins) {
+      try { await _fire.deleteInstallation(i.id); } catch (e) { debugPrint('deleteInstallation failed: $e'); }
+    }
     _followUps.removeWhere((f) => f.clientId == id);
     _quotes.removeWhere((q) => q.clientId == id);
     _payments.removeWhere((p) => p.clientId == id);
@@ -607,13 +627,70 @@ class DataHub extends ChangeNotifier {
 
   // ── Dashboard stats ──────────────────────────────────────────
 
+  /// Grand total of an estimate (same engines the quotation documents use).
+  static int estimateGrandTotal(EstimateModel e) {
+    if (e.clientType == 'business') {
+      return IndustrialPricing.compute(e.industrial).grandTotal.round();
+    }
+    return OxenPricing.compute(e: e, pkg: null).net;
+  }
+
+  /// Total project value for a client: latest quotation grand total, else the
+  /// stored payment total amount, else the legacy quote upfront, else 0.
+  int quotationTotalForClient(String clientId) {
+    final client = getClient(clientId);
+    if (client != null) {
+      final ests = getEstimatesForClient(client);
+      if (ests.isNotEmpty) return estimateGrandTotal(ests.first.data);
+    }
+    final p = getPaymentForClient(clientId);
+    if (p != null && p.totalAmount > 0) return p.totalAmount;
+    final q = getQuoteForClient(clientId);
+    return q?.upfront ?? 0;
+  }
+
+  /// Amount actually received for a payment. If the payment carries no total,
+  /// it borrows the client's quotation total so the balance is accurate.
+  int _paidFor(PaymentModel p) {
+    if (p.totalAmount > 0) return p.paidAmount;
+    final total = quotationTotalForClient(p.clientId);
+    final reg = p.registrationPaid ? p.registrationAmount : 0;
+    final bal = p.balancePaid ? (total - p.registrationAmount).clamp(0, 1 << 62) : 0;
+    return reg + bal;
+  }
+
+  /// Total money received across all clients.
+  int get totalRevenue =>
+      _payments.fold<int>(0, (sum, p) => sum + _paidFor(p));
+
+  /// Money received during the given month (by payment date).
+  int revenueForMonth(DateTime month) {
+    var sum = 0;
+    for (final p in _payments) {
+      final total = p.totalAmount > 0 ? p.totalAmount : quotationTotalForClient(p.clientId);
+      final bal = (total - p.registrationAmount).clamp(0, 1 << 62);
+      if (p.registrationPaid &&
+          p.registrationDate != null &&
+          p.registrationDate!.year == month.year &&
+          p.registrationDate!.month == month.month) {
+        sum += p.registrationAmount;
+      }
+      if (p.balancePaid &&
+          p.balanceDate != null &&
+          p.balanceDate!.year == month.year &&
+          p.balanceDate!.month == month.month) {
+        sum += bal;
+      }
+    }
+    return sum;
+  }
+
   DashboardStats getDashboardStats() {
     final newLeads = _clients.where((c) => c.status == 'new').length;
     final todayFU = todayFollowUps.length;
     final pendingQuotes = _quotes.where((q) => q.status == 'sent').length;
     final installed = _clients.where((c) => c.status == 'installed').length;
-    final revenue = _payments.fold<int>(0,
-        (sum, p) => sum + (p.registrationPaid ? p.registrationAmount : 0));
+    final revenue = revenueForMonth(DateTime.now());
 
     return DashboardStats(
       totalClients: _clients.length,

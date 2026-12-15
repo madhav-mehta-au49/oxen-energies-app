@@ -320,7 +320,13 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(child: _StatCard(item: items[1])),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const FollowUpScreen())),
+                child: _StatCard(item: items[1]),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -335,12 +341,28 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Expanded(child: _StatCard(item: items[3])),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const ClientListScreen(
+                        initialStatus: GSClientStatus.installed))),
+                child: _StatCard(item: items[3]),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 12),
-        // Revenue full-width card
-        _RevenueCard(revenue: stats.totalRevenue),
+        // Revenue full-width card (this month vs last month - real trend)
+        Builder(builder: (_) {
+          final now = DateTime.now();
+          final lastMonth = DateTime(now.year, now.month - 1);
+          final thisRev = dataHub.revenueForMonth(now);
+          final lastRev = dataHub.revenueForMonth(lastMonth);
+          final trend = lastRev > 0
+              ? ((thisRev - lastRev) / lastRev * 100).round()
+              : null;
+          return _RevenueCard(revenue: thisRev, trendPct: trend);
+        }),
       ],
     );
   }
@@ -815,7 +837,8 @@ class DashboardScreen extends StatelessWidget {
             const Spacer(),
             if (today.isNotEmpty)
               TextButton(
-                onPressed: () {},
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const FollowUpScreen())),
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 32),
@@ -952,7 +975,8 @@ class _StatCard extends StatelessWidget {
 
 class _RevenueCard extends StatelessWidget {
   final int revenue;
-  const _RevenueCard({required this.revenue});
+  final int? trendPct;
+  const _RevenueCard({required this.revenue, this.trendPct});
 
   @override
   Widget build(BuildContext context) {
@@ -992,23 +1016,37 @@ class _RevenueCard extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFFECFDF5),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFA7F3D0)),
+          if (trendPct != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: trendPct! >= 0
+                    ? const Color(0xFFECFDF5)
+                    : const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                    color: trendPct! >= 0
+                        ? const Color(0xFFA7F3D0)
+                        : const Color(0xFFFECACA)),
+              ),
+              child: Row(
+                children: [
+                  Icon(trendPct! >= 0 ? Icons.trending_up : Icons.trending_down,
+                      size: 15,
+                      color: trendPct! >= 0
+                          ? GSColors.green600
+                          : GSColors.followupMissed),
+                  const SizedBox(width: 4),
+                  Text('${trendPct! >= 0 ? '+' : ''}$trendPct%',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: trendPct! >= 0
+                              ? GSColors.green600
+                              : GSColors.followupMissed)),
+                ],
+              ),
             ),
-            child: const Row(
-              children: [
-                Icon(Icons.trending_up, size: 15, color: GSColors.green600),
-                SizedBox(width: 4),
-                Text('+24%',
-                    style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700, color: GSColors.green600)),
-              ],
-            ),
-          ),
         ],
       ),
     );

@@ -64,7 +64,21 @@ class CreateEstimateScreen extends StatefulWidget {
   /// **new revision** (rather than editing the original in place).
   final EstimateRecord? revisionOf;
 
-  const CreateEstimateScreen({super.key, this.revisionOf});
+  /// Optional client to pre-fill (used when creating a quotation from the
+  /// client's detail screen).
+  final String? prefillName;
+  final String? prefillMobile;
+  final String? prefillCompany;
+  final bool prefillBusiness;
+
+  const CreateEstimateScreen({
+    super.key,
+    this.revisionOf,
+    this.prefillName,
+    this.prefillMobile,
+    this.prefillCompany,
+    this.prefillBusiness = false,
+  });
 
   @override
   State<CreateEstimateScreen> createState() => _CreateEstimateScreenState();
@@ -263,6 +277,30 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
     _noteWalkwaysCtrl.text = ind.noteWalkways;
     _noteCapacityCtrl.text = ind.noteFinalCapacity;
     _noteCleaningCtrl.text = ind.noteCleaning;
+
+    // Pre-fill from a client (when opening "Create Quotation" from the client).
+    if (widget.revisionOf == null) {
+      if (widget.prefillName != null && widget.prefillName!.isNotEmpty &&
+          _nameCtrl.text.isEmpty) {
+        _nameCtrl.text = widget.prefillName!;
+        _estimate.leadName = widget.prefillName!;
+      }
+      if (widget.prefillMobile != null && widget.prefillMobile!.isNotEmpty &&
+          _mobileCtrl.text.isEmpty) {
+        _mobileCtrl.text = widget.prefillMobile!;
+        _estimate.mobileNumber = widget.prefillMobile!;
+      }
+      if (widget.prefillBusiness && _companyCtrl.text.isEmpty) {
+        if ((widget.prefillCompany ?? '').trim().isNotEmpty) {
+          _companyCtrl.text = widget.prefillCompany!.trim();
+          _estimate.companyName = widget.prefillCompany!.trim();
+        } else if (widget.prefillName != null) {
+          _companyCtrl.text = widget.prefillName!;
+          _estimate.companyName = widget.prefillName!;
+        }
+        _estimate.clientType = 'business';
+      }
+    }
   }
 
   bool get _leadDone =>
@@ -1156,6 +1194,27 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
             ),
           ),
         ]),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: !_estimate.excludeSubsidy,
+          activeThumbColor: _gold,
+          title: const Text('Include PM Surya Ghar subsidy',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+          subtitle: Text(
+              _estimate.excludeSubsidy
+                  ? 'Excluded - quotation shows full price without subsidy'
+                  : 'Included - subsidy deducted from the net price',
+              style: _t(10.5, FontWeight.w500, _labelMuted)),
+          onChanged: (v) => setState(() {
+            _estimate.excludeSubsidy = !v;
+            if (!v) {
+              _subsidyCtrl.text = '';
+              _estimate.subsidyOverride = null;
+            }
+          }),
+        ),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(

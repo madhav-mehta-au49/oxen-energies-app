@@ -13,6 +13,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/data_hub.dart';
 import '../installations/installation_screen.dart';
 import '../payments/payment_screen.dart';
+import '../followups/add_follow_up_screen.dart';
 import '../quotes/create_estimate_screen.dart';
 import '../quotes/quotation_preview_screen.dart';
 import '../quotes/quote_builder_screen.dart';
@@ -327,7 +328,8 @@ class ClientDetailScreen extends StatelessWidget {
                             color: const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Text('ID #GS-2026',
+                          child: Text(
+                              'ID #${client.id.length > 6 ? client.id.substring(0, 6).toUpperCase() : client.id.toUpperCase()}',
                               style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
                         ),
                       ],
@@ -843,7 +845,12 @@ class ClientDetailScreen extends StatelessWidget {
                 ),
               const Spacer(),
               TextButton(
-                onPressed: () {},
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AddFollowUpScreen(
+                        preselectedClientId: client.id),
+                  ),
+                ),
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   minimumSize: const Size(0, 32),
@@ -898,10 +905,15 @@ class ClientDetailScreen extends StatelessWidget {
                 color: Color(0xFFB45309))),
       ),
       child: records.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.symmetric(vertical: 14),
-              child: Text('No quotations shared with this client yet.',
-                  style: TextStyle(fontSize: 13, color: Color(0x990F1B3D))),
+          ? Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('No quotation created for this client yet.',
+                      style: TextStyle(fontSize: 13, color: Color(0x990F1B3D))),
+                ),
+                _newQuotationButton(context, client),
+              ],
             )
           : Column(
               children: [
@@ -1092,7 +1104,14 @@ class ClientDetailScreen extends StatelessWidget {
     return InkWell(
       onTap: () async {
         final rec = await Navigator.of(context).push<EstimateRecord>(
-          MaterialPageRoute(builder: (_) => const CreateEstimateScreen()),
+          MaterialPageRoute(
+            builder: (_) => CreateEstimateScreen(
+              prefillName: client.name,
+              prefillMobile: client.phone,
+              prefillCompany: client.name,
+              prefillBusiness: client.propertyType == 'Commercial',
+            ),
+          ),
         );
         if (rec != null && context.mounted) {
           await _openQuotation(context, rec);
@@ -1678,7 +1697,14 @@ class _FollowUpCard extends StatelessWidget {
                     icon: Icons.check_rounded,
                     bg: const Color(0xFFECFDF5),
                     fg: GSColors.green600,
-                    onTap: () {},
+                    onTap: () {
+                      final hub = context.read<DataHub>();
+                      final fu = followUp as FollowUpModel;
+                      hub.updateFollowUp(fu.copyWith(
+                          status: 'done', doneAt: DateTime.now()));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Follow-up marked done')));
+                    },
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1688,7 +1714,12 @@ class _FollowUpCard extends StatelessWidget {
                     icon: Icons.close_rounded,
                     bg: const Color(0xFFF1F5F9),
                     fg: const Color(0xFF64748B),
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => AddFollowUpScreen(
+                            existing: followUp as FollowUpModel),
+                      ),
+                    ),
                   ),
                 ),
               ],

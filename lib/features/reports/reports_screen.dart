@@ -390,11 +390,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         border:
                             Border.all(color: _greenLight.withValues(alpha: 0.3)),
                       ),
-                      child: const Text('↑ +24%',
+                      child: Text(
+                          stats.trendPct != null
+                              ? '${stats.trendPct! >= 0 ? '+' : ''}${stats.trendPct}%'
+                              : '-',
                           style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF6EE7B7))),
+                              color: (stats.trendPct ?? 0) >= 0
+                                  ? const Color(0xFF6EE7B7)
+                                  : const Color(0xFFFCA5A5))),
                     ),
                   ],
                 ),
@@ -922,18 +927,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
   void _shareReport(_ReportStats stats) {
     final month =
         DateFormat('MMMM yyyy').format(DateTime.parse('$_selectedMonth-01'));
+    final areaLabel = _selectedArea == 'all' ? 'All areas' : _selectedArea;
     final text = Uri.encodeComponent(
-      '📊 Oxen Energies — Report ($month)\n'
-      '─────────────────\n'
+      'Oxen Energies - Report ($month, $areaLabel)\n'
+      '-------------------------------------\n'
+      'Total Clients: ${stats.totalClients}\n'
       'New Leads: ${stats.newLeads}\n'
       'Conversions: ${stats.conversions}\n'
       'Bookings: ${stats.bookings}\n'
       'Installed: ${stats.installed}\n'
-      '─────────────────\n'
+      'Revenue received: Rs.${stats.revenue}\n'
+      '-------------------------------------\n'
       'Report generated from the Oxen Energies client app.',
     );
-    launchUrl(
-        Uri.parse('https://wa.me/${GSUsers.whatsappNumber}?text=$text'));
+    launchUrl(Uri.parse('https://wa.me/?text=$text'),
+        mode: LaunchMode.externalApplication);
   }
 }
 
@@ -1026,13 +1034,36 @@ _ReportStats _computeStats(DataHub hub, String area, String month) {
       .length;
   final conversions = bookings + installed;
 
+  // Revenue collected in the selected month: registration + balance, keyed by
+  // the actual payment dates (not the client's created date).
   var revenue = 0;
-  for (final c in inMonth) {
+  final prevMonth = DateTime.parse('$month-01');
+  final prev = DateTime(prevMonth.year, prevMonth.month - 1);
+  final prevMonthStr =
+      '${prev.year.toString().padLeft(4, '0')}-${prev.month.toString().padLeft(2, '0')}';
+  var prevRevenue = 0;
+  for (final c in clients) {
     final p = hub.getPaymentForClient(c.id);
-    if (p != null && p.registrationPaid) {
-      revenue += p.registrationAmount;
+    if (p == null) continue;
+    final total =
+        p.totalAmount > 0 ? p.totalAmount : hub.quotationTotalForClient(c.id);
+    final bal = total > p.registrationAmount ? total - p.registrationAmount : 0;
+    bool inMonthDate(DateTime? d) =>
+        d != null && d.toIso8601String().startsWith(month);
+    bool inPrev(DateTime? d) =>
+        d != null && d.toIso8601String().startsWith(prevMonthStr);
+    if (p.registrationPaid) {
+      if (inMonthDate(p.registrationDate)) revenue += p.registrationAmount;
+      if (inPrev(p.registrationDate)) prevRevenue += p.registrationAmount;
+    }
+    if (p.balancePaid) {
+      if (inMonthDate(p.balanceDate)) revenue += bal;
+      if (inPrev(p.balanceDate)) prevRevenue += bal;
     }
   }
+  final trend = prevRevenue > 0
+      ? ((revenue - prevRevenue) / prevRevenue * 100).round()
+      : null;
 
   return _ReportStats(
     totalClients: clients.length,
@@ -1041,6 +1072,7 @@ _ReportStats _computeStats(DataHub hub, String area, String month) {
     bookings: bookings,
     installed: installed,
     revenue: revenue,
+    trendPct: trend,
   );
 }
 
@@ -1051,6 +1083,7 @@ class _ReportStats {
   final int bookings;
   final int installed;
   final int revenue;
+  final int? trendPct;
 
   _ReportStats({
     required this.totalClients,
@@ -1059,5 +1092,6 @@ class _ReportStats {
     required this.bookings,
     required this.installed,
     required this.revenue,
+    this.trendPct,
   });
 }

@@ -211,6 +211,9 @@ class FirestoreService {
   Future<void> savePayment(PaymentModel p) =>
       _db.collection('payments').doc(p.id).set(p.toJson());
 
+  Future<void> deletePayment(String id) =>
+      _db.collection('payments').doc(id).delete();
+
   // ── Installations ─────────────────────────────────────────────
 
   Stream<List<InstallationModel>> watchInstallations() => _db
@@ -226,6 +229,9 @@ class FirestoreService {
 
   Future<void> saveInstallation(InstallationModel i) =>
       _db.collection('installations').doc(i.id).set(i.toJson());
+
+  Future<void> deleteInstallation(String id) =>
+      _db.collection('installations').doc(id).delete();
 
   // ── Settings (single document) ────────────────────────────────
 

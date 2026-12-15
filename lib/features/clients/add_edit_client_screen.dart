@@ -491,7 +491,26 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
                       // Help button (symmetry)
                       InkWell(
                         customBorder: const CircleBorder(),
-                        onTap: () {},
+                        onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => AlertDialog(
+                            backgroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20)),
+                            title: const Text('Client form help'),
+                            content: const Text(
+                                'Fill the client name and 10-digit mobile '
+                                'number. Area, property type and monthly bill '
+                                'help us recommend the right solar package. '
+                                'Tap Save to create the client.'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('OK'),
+                              ),
+                            ],
+                          ),
+                        ),
                         child: Container(
                           width: 40,
                           height: 40,

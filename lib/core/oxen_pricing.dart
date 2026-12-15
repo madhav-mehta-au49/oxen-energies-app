@@ -52,8 +52,8 @@ class OxenPricing {
     final extraStructure =
         _round((e.extraStructureKg) * structureRatePerKg);
 
-    // Subsidy (per package, overridable).
-    final subsidy = e.subsidyOverride ?? pkg?.subsidy ?? 0;
+    // Subsidy (per package, overridable) - can be excluded per quotation.
+    final subsidy = e.excludeSubsidy ? 0 : (e.subsidyOverride ?? pkg?.subsidy ?? 0);
 
     final net = amount + threePhaseExtra + extraStructure - subsidy;
 

@@ -42,15 +42,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
         PaymentModel(id: hub.generateId(), clientId: widget.clientId);
     final quote = hub.getQuoteForClient(widget.clientId);
 
-    // Amounts (data-driven; fall back to registration default)
-    final total = quote?.upfront ?? payment.registrationAmount + 76000;
+    // Amounts - real project total from the client's quotation / payment.
+    final total = _totalFor(hub, payment, quote?.upfront);
     final registrationAmt = payment.registrationAmount;
-    final balanceAmt = total - registrationAmt;
-    final paid = (payment.registrationPaid ? registrationAmt : 0) +
-        (payment.balancePaid ? balanceAmt : 0);
-    final balance = total - paid;
-    final progress = total == 0 ? 0.0 : paid / total;
-    final cleared = payment.balancePaid && payment.registrationPaid;
+    final balanceAmt = (total - registrationAmt).clamp(0, 1 << 62);
+    final paid = payment.registrationPaid
+        ? registrationAmt + (payment.balancePaid ? balanceAmt : 0)
+        : (payment.balancePaid ? balanceAmt : 0);
+    final balance = (total - paid).clamp(0, 1 << 62);
+    final progress = total == 0 ? 0.0 : (paid / total).clamp(0.0, 1.0);
+    final cleared = total > 0 ? paid >= total : (payment.balancePaid && payment.registrationPaid);
 
     return Scaffold(
       backgroundColor: _sky,
@@ -179,7 +180,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   // ── Summary banner ─────────────────────────────────────────────
-  Widget _buildSummaryBanner(int total, int paid, int balance, double progress,
+    /// Resolves the real project total for a client's payment.
+  int _totalFor(DataHub hub, PaymentModel payment, int? quoteUpfront) {
+    if (payment.totalAmount > 0) return payment.totalAmount;
+    final q = hub.quotationTotalForClient(payment.clientId);
+    if (q > 0) return q;
+    if (quoteUpfront != null && quoteUpfront > 0) return quoteUpfront;
+    return payment.registrationAmount;
+  }
+
+Widget _buildSummaryBanner(int total, int paid, int balance, double progress,
       bool cleared, bool registrationPaid, bool balancePaid, int registrationAmt,
       int balanceAmt) {
     final pct = (progress * 100).toStringAsFixed(1);
@@ -583,6 +593,36 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     () => _togglePaid(hub, payment, balanceAmt, 'balance')),
           ),
           const SizedBox(height: 12),
+          if (!(payment.registrationPaid && payment.balancePaid))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: InkWell(
+                onTap: () => _markFullPaid(hub, payment),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  decoration: BoxDecoration(
+                    color: _green.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _greenLight.withValues(alpha: 0.4)),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.done_all_rounded, size: 18, color: _green),
+                      SizedBox(width: 8),
+                      Text('Mark full payment received',
+                          style: TextStyle(
+                              fontFamily: 'Outfit',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: _green)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -1093,22 +1133,48 @@ class _PaymentScreenState extends State<PaymentScreen> {
     return months[m - 1];
   }
 
-  void _togglePaid(DataHub hub, PaymentModel payment, int amount, String type) {
+  void _togglePaid(
+      DataHub hub, PaymentModel payment, int amount, String type) {
+    final total = payment.totalAmount > 0
+        ? payment.totalAmount
+        : hub.quotationTotalForClient(payment.clientId);
+    final now = DateTime.now();
+    PaymentModel updated;
     if (type == 'registration') {
-      final updated = payment.copyWith(
+      updated = payment.copyWith(
+        totalAmount: total > 0 ? total : payment.totalAmount,
         registrationPaid: true,
-        registrationDate: DateTime.now(),
+        registrationDate: now,
       );
-      hub.savePayment(updated);
     } else {
-      final updated = payment.copyWith(
+      updated = payment.copyWith(
+        totalAmount: total > 0 ? total : payment.totalAmount,
         balancePaid: true,
-        balanceDate: DateTime.now(),
+        balanceDate: now,
       );
-      hub.savePayment(updated);
     }
+    hub.savePayment(updated);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Payment marked as paid')),
+    );
+  }
+
+  /// Marks the whole project value as received (registration + balance).
+  void _markFullPaid(DataHub hub, PaymentModel payment) {
+    final total = payment.totalAmount > 0
+        ? payment.totalAmount
+        : hub.quotationTotalForClient(payment.clientId);
+    final now = DateTime.now();
+    final updated = payment.copyWith(
+      totalAmount: total > 0 ? total : payment.totalAmount,
+      registrationPaid: true,
+      registrationDate: payment.registrationDate ?? now,
+      balancePaid: true,
+      balanceDate: now,
+    );
+    hub.savePayment(updated);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Full payment marked as received')),
     );
   }
 
@@ -1117,8 +1183,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final payment = hub.getPaymentForClient(widget.clientId) ??
         PaymentModel(id: hub.generateId(), clientId: widget.clientId);
     final quote = hub.getQuoteForClient(widget.clientId);
-    final total = quote?.upfront ?? payment.registrationAmount + 76000;
-    final balanceAmt = total - payment.registrationAmount;
+    final total = _totalFor(hub, payment, quote?.upfront);
+    final balanceAmt = (total - payment.registrationAmount).clamp(0, 1 << 62);
 
     showModalBottomSheet(
       context: context,

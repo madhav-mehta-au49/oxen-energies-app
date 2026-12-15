@@ -209,7 +209,7 @@ class QuotationHtml {
     final brandGu = pkg?.brandGu.isNotEmpty == true
         ? pkg!.brandGu
         : (system?.brandGu ?? 'વારી ટોપકોન');
-    final subsidy = isCommercial
+    final subsidy = (isCommercial || e.excludeSubsidy)
         ? 0
         : (e.subsidyOverride ?? pkg?.subsidy ?? system?.subsidy ?? 0);
     final invKw = e.inverterKwManual ?? (kw > 0 ? (kw + 0.64) : 0);
@@ -316,16 +316,18 @@ class QuotationHtml {
           total: res.extraStructure,
         ));
       }
-      rows.add(_row(
-        no: nextNo(),
-        title: 'PM Surya Ghar Subsidy',
-        desc: 'Central government subsidy (DBT to customer).',
-        qty: '1',
-        rate: -res.subsidy,
-        cgstPct: 0,
-        sgstPct: 0,
-        total: -res.subsidy,
-      ));
+      if (res.subsidy > 0) {
+        rows.add(_row(
+          no: nextNo(),
+          title: 'PM Surya Ghar Subsidy',
+          desc: 'Central government subsidy (DBT to customer).',
+          qty: '1',
+          rate: -res.subsidy,
+          cgstPct: 0,
+          sgstPct: 0,
+          total: -res.subsidy,
+        ));
+      }
     } else {
     rows.add(_row(
       no: nextNo(),
@@ -459,7 +461,7 @@ class QuotationHtml {
       'SITE_NOTES_BLOCK': _siteNotesBlock(e.description),
       'TABLE_ROWS': rows.join('\n'),
       'GROSS': '₹${_inr2(gross)}',
-      'SUBSIDY_AMT': isCommercial ? 'Not Applicable' : '− ₹${_inr2(subsidy)}',
+      'SUBSIDY_AMT': (isCommercial || e.excludeSubsidy) ? 'Not Applicable' : '− ₹${_inr2(subsidy)}',
       'NET_COST': '₹${_inr2(afterSubsidy)}',
       'AMOUNT_WORDS': lang == 'gu'
           ? 'ભારતીય રૂપિયા ${_wordsGu(afterSubsidy)} પૂરા'

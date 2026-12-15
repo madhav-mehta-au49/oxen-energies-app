@@ -754,6 +754,7 @@ class EstimateModel {
   // ── Oxen residential pricing (GST-inclusive package model) ──
   int? pricePerKw; // GST-inclusive rate per kW (from package, editable)
   int? subsidyOverride; // PM Surya Ghar subsidy for this quote
+  bool excludeSubsidy; // residential: omit subsidy from the quotation
   bool is3phase; // 3-phase connection (adds the PGVCL meter charge)
   double extraStructureKg; // extra structure material (kg) × ₹140
   int? pgvclManualCharge; // manual PGVCL charge (> 6 kW)
@@ -819,6 +820,7 @@ class EstimateModel {
     this.meterChargeOverride,
     this.pricePerKw,
     this.subsidyOverride,
+    this.excludeSubsidy = false,
     this.is3phase = false,
     this.extraStructureKg = 0,
     this.pgvclManualCharge,
@@ -959,6 +961,7 @@ class EstimateModel {
         'meter_charge_override': meterChargeOverride,
         'price_per_kw': pricePerKw,
         'subsidy_override': subsidyOverride,
+        'exclude_subsidy': excludeSubsidy,
         'is_3phase': is3phase,
         'extra_structure_kg': extraStructureKg,
         'pgvcl_manual_charge': pgvclManualCharge,
@@ -1023,6 +1026,7 @@ class EstimateModel {
       meterChargeOverride: j['meter_charge_override'] as int?,
       pricePerKw: (j['price_per_kw'] as num?)?.toInt(),
       subsidyOverride: (j['subsidy_override'] as num?)?.toInt(),
+      excludeSubsidy: j['exclude_subsidy'] as bool? ?? false,
       is3phase: j['is_3phase'] as bool? ?? false,
       extraStructureKg: (j['extra_structure_kg'] as num?)?.toDouble() ?? 0,
       pgvclManualCharge: (j['pgvcl_manual_charge'] as num?)?.toInt(),
