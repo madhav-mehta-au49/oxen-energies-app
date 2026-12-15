@@ -264,7 +264,9 @@ class _QuotationTile extends StatelessWidget {
     if (e.clientType == 'business') {
       return IndustrialPricing.compute(e.industrial).grandTotal.round();
     }
-    return OxenPricing.compute(e: e, pkg: null).net;
+    // Older package quotations stored no pricePerKw; resolve the package from
+    // systemId so the list card never shows Rs.0 for a valid quotation.
+    return OxenPricing.compute(e: e, pkg: DataHub.packageForEstimate(e)).net;
   }
 
 

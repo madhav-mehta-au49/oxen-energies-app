@@ -345,6 +345,7 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
       _estimate.panelWatt = pkg.wattLabel;
       _panelWattCtrl.text = pkg.wattLabel;
       _estimate.pricePerKw = pkg.pricePerKw;
+      _pricePerKwCtrl.text = '${pkg.pricePerKw}';
       _estimate.subsidyOverride = pkg.subsidy;
       _estimate.is3phase = pkg.is3phase;
       _estimate.meterChargeOverride = null; // auto: 2950 / 1960
@@ -2333,18 +2334,21 @@ class _CreateEstimateScreenState extends State<CreateEstimateScreen> {
               final qty = int.tryParse(qtyCtrl.text.trim()) ?? 1;
               final brand = brandCtrl.text.trim();
               setState(() {
+                final safeQty = qty < 1 ? 1 : qty;
                 if (editing) {
                   existing!
                     ..name = name
-                    ..qty = qty < 1 ? 1 : qty
                     ..brand = brand.isEmpty ? _autoBrand(name) : brand;
+                  _setBomQty(existing, safeQty);
                 } else {
-                  _estimate.bomLines.add(BomLine(
+                  final line = BomLine(
                     name: name,
-                    qty: qty < 1 ? 1 : qty,
+                    qty: safeQty,
                     unit: _unitFor(name),
                     brand: brand.isEmpty ? _autoBrand(name) : brand,
-                  ));
+                  );
+                  _estimate.bomLines.add(line);
+                  _setBomQty(line, safeQty);
                 }
               });
               Navigator.pop(context);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/constants.dart';
+import '../core/default_packages.dart';
 import '../core/oxen_pricing.dart';
 import '../core/industrial_pricing.dart';
 import '../core/alarm_launcher.dart';
@@ -664,12 +665,25 @@ class DataHub extends ChangeNotifier {
 
   // ── Dashboard stats ──────────────────────────────────────────
 
+  /// Resolves the package a residential estimate was built from, so totals can
+  /// be recomputed even for older records where `pricePerKw` was not stored.
+  static QuotePackage? packageForEstimate(EstimateModel e) {
+    final id = e.systemId;
+    if (id == null || id.isEmpty) return null;
+    final cached = QuotationHtml.quotePackageCache[id];
+    if (cached != null) return cached;
+    for (final p in defaultQuotePackages()) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
   /// Grand total of an estimate (same engines the quotation documents use).
   static int estimateGrandTotal(EstimateModel e) {
     if (e.clientType == 'business') {
       return IndustrialPricing.compute(e.industrial).grandTotal.round();
     }
-    return OxenPricing.compute(e: e, pkg: null).net;
+    return OxenPricing.compute(e: e, pkg: packageForEstimate(e)).net;
   }
 
   /// Total project value for a client: latest quotation grand total, else the
