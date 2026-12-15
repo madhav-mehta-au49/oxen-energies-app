@@ -39,7 +39,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget build(BuildContext context) {
     final hub = context.watch<DataHub>();
     final payment = hub.getPaymentForClient(widget.clientId) ??
-        PaymentModel(id: hub.generateId(), clientId: widget.clientId);
+        PaymentModel(id: 'pay_${widget.clientId}', clientId: widget.clientId);
     final quote = hub.getQuoteForClient(widget.clientId);
 
     // Amounts - real project total from the client's quotation / payment.
@@ -1181,7 +1181,7 @@ Widget _buildSummaryBanner(int total, int paid, int balance, double progress,
   void _showAddPaymentSheet(BuildContext context) {
     final hub = context.read<DataHub>();
     final payment = hub.getPaymentForClient(widget.clientId) ??
-        PaymentModel(id: hub.generateId(), clientId: widget.clientId);
+        PaymentModel(id: 'pay_${widget.clientId}', clientId: widget.clientId);
     final quote = hub.getQuoteForClient(widget.clientId);
     final total = _totalFor(hub, payment, quote?.upfront);
     final balanceAmt = (total - payment.registrationAmount).clamp(0, 1 << 62);

@@ -1034,33 +1034,13 @@ _ReportStats _computeStats(DataHub hub, String area, String month) {
       .length;
   final conversions = bookings + installed;
 
-  // Revenue collected in the selected month: registration + balance, keyed by
-  // the actual payment dates (not the client's created date).
-  var revenue = 0;
-  final prevMonth = DateTime.parse('$month-01');
-  final prev = DateTime(prevMonth.year, prevMonth.month - 1);
-  final prevMonthStr =
-      '${prev.year.toString().padLeft(4, '0')}-${prev.month.toString().padLeft(2, '0')}';
-  var prevRevenue = 0;
-  for (final c in clients) {
-    final p = hub.getPaymentForClient(c.id);
-    if (p == null) continue;
-    final total =
-        p.totalAmount > 0 ? p.totalAmount : hub.quotationTotalForClient(c.id);
-    final bal = total > p.registrationAmount ? total - p.registrationAmount : 0;
-    bool inMonthDate(DateTime? d) =>
-        d != null && d.toIso8601String().startsWith(month);
-    bool inPrev(DateTime? d) =>
-        d != null && d.toIso8601String().startsWith(prevMonthStr);
-    if (p.registrationPaid) {
-      if (inMonthDate(p.registrationDate)) revenue += p.registrationAmount;
-      if (inPrev(p.registrationDate)) prevRevenue += p.registrationAmount;
-    }
-    if (p.balancePaid) {
-      if (inMonthDate(p.balanceDate)) revenue += bal;
-      if (inPrev(p.balanceDate)) prevRevenue += bal;
-    }
-  }
+  // Same revenue source as the dashboard: payment dates, existing clients
+  // only, optionally scoped to the selected area.
+  final selMonth = DateTime.parse('$month-01');
+  final prevMonth = DateTime(selMonth.year, selMonth.month - 1);
+  final areaFilter = area == 'all' ? null : area;
+  final revenue = hub.revenueForMonth(selMonth, area: areaFilter);
+  final prevRevenue = hub.revenueForMonth(prevMonth, area: areaFilter);
   final trend = prevRevenue > 0
       ? ((revenue - prevRevenue) / prevRevenue * 100).round()
       : null;

@@ -52,6 +52,9 @@ class DataHub extends ChangeNotifier {
   List<FollowUpModel> _followUps = [];
   List<QuoteModel> _quotes = [];
   List<PaymentModel> _payments = [];
+  bool _clientsLoaded = false;
+  bool _paymentsLoaded = false;
+  bool _orphanPaymentsSwept = false;
   List<InstallationModel> _installations = [];
   List<EstimateRecord> _estimates = [];
   List<QuotePackage> _packages = [];
@@ -168,6 +171,9 @@ class DataHub extends ChangeNotifier {
     _payments = [];
     _installations = [];
     _packages = [];
+    _clientsLoaded = false;
+    _paymentsLoaded = false;
+    _orphanPaymentsSwept = false;
     notifyListeners();
   }
 
@@ -214,8 +220,37 @@ class DataHub extends ChangeNotifier {
 
   void _onPayments(List<PaymentModel> list) {
     _payments = list;
+    _paymentsLoaded = true;
     notifyListeners();
     _resetPaymentsOnce(list);
+    _sweepOrphanPayments();
+  }
+
+  /// Removes payment docs whose client no longer exists (left over from client
+  /// deletions done before linked docs were deleted). Without this they keep
+  /// counting toward revenue while reports (which iterate existing clients)
+  /// show a different number.
+  Future<void> _sweepOrphanPayments() async {
+    if (_orphanPaymentsSwept || !_clientsLoaded || !_paymentsLoaded) return;
+    final ids = _clients.map((c) => c.id).toSet();
+    final orphans = _payments.where((p) => !ids.contains(p.clientId)).toList();
+    if (orphans.isEmpty) {
+      _orphanPaymentsSwept = true;
+      return;
+    }
+    var ok = true;
+    for (final p in orphans) {
+      try {
+        await _fire.deletePayment(p.id);
+      } catch (e) {
+        ok = false;
+        debugPrint('orphan payment delete failed: $e');
+      }
+    }
+    if (ok) _orphanPaymentsSwept = true;
+    _payments.removeWhere((p) => !ids.contains(p.clientId));
+    notifyListeners();
+    debugPrint('Removed ${orphans.length} orphan payment(s)');
   }
 
   bool _paymentsResetRunning = false;
@@ -289,9 +324,11 @@ class DataHub extends ChangeNotifier {
       ..addAll(ids);
     _initialClients = false;
     _clients = list..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    _clientsLoaded = true;
     _loading = false;
     _error = null;
     notifyListeners();
+    _sweepOrphanPayments();
     // One-time cleanup of any duplicate client rows (same phone) that older
     // builds may have created. Never blocks the UI.
     if (!_dedupedClients) {
@@ -659,15 +696,31 @@ class DataHub extends ChangeNotifier {
     return reg + bal;
   }
 
-  /// Total money received across all clients.
-  int get totalRevenue =>
-      _payments.fold<int>(0, (sum, p) => sum + _paidFor(p));
+  Set<String> get _existingClientIds => _clients.map((c) => c.id).toSet();
 
-  /// Money received during the given month (by payment date).
-  int revenueForMonth(DateTime month) {
+  /// Total money received across all existing clients. Payments whose client
+  /// no longer exists are ignored so dashboard and reports always agree.
+  int get totalRevenue {
+    final ids = _existingClientIds;
+    return _payments
+        .where((p) => ids.contains(p.clientId))
+        .fold<int>(0, (sum, p) => sum + _paidFor(p));
+  }
+
+  /// Money received during the given month (by payment date), optionally
+  /// scoped to a single area. Only existing clients are counted.
+  int revenueForMonth(DateTime month, {String? area}) {
+    final ids = area == null
+        ? _existingClientIds
+        : _clients
+            .where((c) => c.area == area || c.displayArea == area)
+            .map((c) => c.id)
+            .toSet();
     var sum = 0;
     for (final p in _payments) {
-      final total = p.totalAmount > 0 ? p.totalAmount : quotationTotalForClient(p.clientId);
+      if (!ids.contains(p.clientId)) continue;
+      final total =
+          p.totalAmount > 0 ? p.totalAmount : quotationTotalForClient(p.clientId);
       final bal = (total - p.registrationAmount).clamp(0, 1 << 62);
       if (p.registrationPaid &&
           p.registrationDate != null &&
