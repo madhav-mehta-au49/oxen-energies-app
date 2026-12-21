@@ -558,8 +558,8 @@ const gsBomItems = <GSBomItem>[
       unit: 'Set'),
   GSBomItem(name: 'AC Cables', brand: 'POLYCAB', unit: 'Lot'),
   GSBomItem(name: 'DC Cables', brand: 'POLYCAB', unit: 'Lot'),
-  GSBomItem(name: 'Earthing Cables', brand: 'POLYCAB', unit: 'Lot'),
-  GSBomItem(name: 'LA Cable', brand: 'KANBERY / KOREMAN', unit: 'Lot'),
-  GSBomItem(name: 'MCB', brand: 'HEVELLS'),
-  GSBomItem(name: 'SPD', brand: 'ELMEX / PHOENIX'),
+  GSBomItem(name: 'Earthing Cables', brand: 'SCAR/CRETON', unit: 'Lot'),
+  GSBomItem(name: 'LA Cable', brand: 'SCAR/CRETON', unit: 'Lot'),
+  GSBomItem(name: 'MCB', brand: 'SIEMENS'),
+  GSBomItem(name: 'SPD', brand: 'TRINITY'),
 ];
