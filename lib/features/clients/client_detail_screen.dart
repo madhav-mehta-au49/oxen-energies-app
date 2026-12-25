@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/image_viewer.dart';
+import '../../core/widgets/media_image.dart';
 import '../../models/client.dart';
 import '../../models/follow_up.dart';
 import '../../models/installation.dart';
 import '../../models/payment.dart';
 import '../../models/quote.dart';
+import '../../models/site_visit.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/data_hub.dart';
+import '../../services/storage_service.dart';
 import '../installations/installation_screen.dart';
 import '../payments/payment_screen.dart';
 import '../followups/add_follow_up_screen.dart';
@@ -82,6 +87,9 @@ class ClientDetailScreen extends StatelessWidget {
                   _buildContactCard(context, client),
                   const SizedBox(height: 14),
                   _buildPipelineCard(context, client),
+                  const SizedBox(height: 14),
+                  _buildSiteVisitCard(context, hub, client,
+                      hub.getSiteVisitForClient(client.id)),
                   const SizedBox(height: 14),
                   _buildFollowUpsCard(context, followUps),
                   const SizedBox(height: 14),
@@ -800,6 +808,276 @@ class ClientDetailScreen extends StatelessWidget {
   }
 
   // ── Follow-ups card ───────────────────────────────────────────
+  Widget _buildSiteVisitCard(BuildContext context, DataHub hub,
+      ClientModel client, SiteVisitModel? visit) {
+    final photos = visit?.photos ?? const <SiteVisitPhoto>[];
+    final verified = visit?.verified ?? false;
+    final full = photos.length >= SiteVisitModel.maxPhotos;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFF1F5F9)),
+        boxShadow: const [BoxShadow(color: Color(0x12071440), blurRadius: 16)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                    shape: BoxShape.circle, color: Color(0xFFF9B417)),
+              ),
+              const SizedBox(width: 8),
+              const Text('Site Visit',
+                  style: TextStyle(
+                      fontFamily: 'Outfit',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F1B3D))),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3CD),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: const Color(0xFFFFE0B2)),
+                ),
+                child: Text('${photos.length}/${SiteVisitModel.maxPhotos}',
+                    style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFB45309))),
+              ),
+              const Spacer(),
+              if (!full)
+                TextButton(
+                  onPressed: () => _addSiteVisitPhoto(context, hub, client),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Row(
+                    children: [
+                      Text('+',
+                          style: TextStyle(
+                              fontSize: 15, color: GSColors.blue500)),
+                      Text(' Add Photo',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: GSColors.blue500)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text('Photos from the actual site visit (max 5, 5 MB each).',
+              style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8))),
+          const SizedBox(height: 12),
+          if (photos.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xB3F4F9FF),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFDBEAFE)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.location_on_outlined,
+                      size: 24, color: Color(0xFF94A3B8)),
+                  SizedBox(height: 6),
+                  Text('No site visit photos yet',
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF475569))),
+                  SizedBox(height: 2),
+                  Text('Staff can upload photos from the visit as proof.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+                ],
+              ),
+            )
+          else
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              children: photos
+                  .map((p) => _siteVisitPhotoTile(context, hub, client, p))
+                  .toList(),
+            ),
+          if (photos.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(
+                    verified
+                        ? Icons.verified_rounded
+                        : Icons.pending_actions_rounded,
+                    size: 16,
+                    color: verified
+                        ? GSColors.green600
+                        : const Color(0xFFB45309)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    verified
+                        ? 'Verified by client'
+                            '${visit?.verifiedAt != null ? ' on ${visit!.verifiedAt!.day}/${visit.verifiedAt!.month}/${visit.verifiedAt!.year}' : ''}'
+                        : 'Pending client verification',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: verified
+                            ? GSColors.green600
+                            : const Color(0xFFB45309)),
+                  ),
+                ),
+                InkWell(
+                  onTap: () => hub.setSiteVisitVerified(client.id, !verified),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: verified
+                          ? const Color(0xFFF1F5F9)
+                          : const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                          color: verified
+                              ? const Color(0xFFE2E8F0)
+                              : const Color(0xFFA7F3D0)),
+                    ),
+                    child: Text(verified ? 'Unverify' : 'Mark Verified',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: verified
+                                ? const Color(0xFF64748B)
+                                : GSColors.green600)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _siteVisitPhotoTile(BuildContext context, DataHub hub,
+      ClientModel client, SiteVisitPhoto photo) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) =>
+                ImageViewerScreen(url: photo.key, title: 'Site Visit'),
+          )),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: MediaImage(
+              source: photo.key,
+              fit: BoxFit.cover,
+              errorIcon: Icons.photo_camera_rounded,
+            ),
+          ),
+        ),
+        Positioned(
+          right: 4,
+          top: 4,
+          child: GestureDetector(
+            onTap: () => hub.deleteSiteVisitPhoto(client.id, photo.id),
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.55),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.close_rounded,
+                  size: 14, color: Colors.white),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _addSiteVisitPhoto(
+      BuildContext context, DataHub hub, ClientModel client) async {
+    final existing = hub.getSiteVisitForClient(client.id);
+    if ((existing?.photos.length ?? 0) >= SiteVisitModel.maxPhotos) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Maximum 5 site visit photos allowed.')));
+      return;
+    }
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded,
+                  color: Color(0xFF0F1B3D)),
+              title: const Text('Take Photo'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded,
+                  color: Color(0xFF0F1B3D)),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final file = await ImagePicker()
+          .pickImage(source: source, imageQuality: 70, maxWidth: 1600);
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (bytes.length > StorageService.maxBytes) {
+        messenger.showSnackBar(const SnackBar(
+            content: Text(
+                'Photo is larger than 5 MB. Please choose a smaller photo.')));
+        return;
+      }
+      messenger.showSnackBar(const SnackBar(content: Text('Uploading…')));
+      final key = await StorageService.instance.uploadBytes(
+          bytes, file.name, folder: 'site-visits', clientId: client.id);
+      await hub.addSiteVisitPhoto(client.id, key);
+      messenger
+          .showSnackBar(const SnackBar(content: Text('Site visit photo uploaded')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Upload failed: $e')));
+    }
+  }
+
   Widget _buildFollowUpsCard(BuildContext context, List<FollowUpModel> followUps) {
     return Container(
       padding: const EdgeInsets.all(20),

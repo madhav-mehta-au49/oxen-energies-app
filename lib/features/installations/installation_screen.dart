@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/widgets/image_viewer.dart';
+import '../../core/widgets/media_image.dart';
 import '../../models/client.dart';
 import '../../models/installation.dart';
 import '../../providers/data_hub.dart';
@@ -878,15 +879,10 @@ class _InstallationScreenState extends State<InstallationScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.network(
-              photo.url,
+            MediaImage(
+              source: photo.url,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
-                color: const Color(0xFFDBEAFE),
-                child: Icon(Icons.photo_camera_rounded,
-                    size: 20,
-                    color: const Color(0xFF1D4ED8).withValues(alpha: 0.5)),
-              ),
+              errorIcon: Icons.photo_camera_rounded,
             ),
             Positioned(
               left: 6,
@@ -958,6 +954,11 @@ class _InstallationScreenState extends State<InstallationScreen> {
 
   Future<void> _addPhoto(BuildContext context, DataHub hub,
       InstallationModel installation) async {
+    if (installation.photos.length >= StorageService.maxPhotos) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Maximum 5 photos allowed for an installation.')));
+      return;
+    }
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: Colors.white,
@@ -994,7 +995,7 @@ class _InstallationScreenState extends State<InstallationScreen> {
       messenger.showSnackBar(const SnackBar(content: Text('Uploading…')));
       final bytes = await file.readAsBytes();
       final url = await StorageService.instance.uploadBytes(
-          bytes, file.name, folder: 'installations/${installation.clientId}');
+          bytes, file.name, folder: 'installations', clientId: installation.clientId);
       final updated = installation.copyWith(
         photos: [
           ...installation.photos,

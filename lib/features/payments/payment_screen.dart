@@ -1300,7 +1300,7 @@ Widget _buildSummaryBanner(int total, int paid, int balance, double progress,
       messenger.showSnackBar(const SnackBar(content: Text('Uploading…')));
       final bytes = await file.readAsBytes();
       final url = await StorageService.instance.uploadBytes(
-          bytes, file.name, folder: 'payments/${payment.clientId}');
+          bytes, file.name, folder: 'payments', clientId: payment.clientId);
       final updated = _markDoc(payment, field, url: url);
       await hub.savePayment(updated);
       messenger.showSnackBar(const SnackBar(content: Text('Document uploaded')));

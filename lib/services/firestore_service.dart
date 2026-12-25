@@ -9,6 +9,7 @@ import '../models/installation.dart';
 import '../models/payment.dart';
 import '../models/quote.dart';
 import '../models/quote_package.dart';
+import '../models/site_visit.dart';
 import '../core/default_packages.dart';
 
 /// Firestore-backed persistence for **clients** and **quotations**.
@@ -232,6 +233,32 @@ class FirestoreService {
 
   Future<void> deleteInstallation(String id) =>
       _db.collection('installations').doc(id).delete();
+
+  // Site visits (staff visit verification photos) 
+
+  Stream<List<SiteVisitModel>> watchSiteVisits() => _db
+      .collection('siteVisits')
+      .snapshots()
+      .map((s) => s.docs
+          .map((d) {
+            final m = _map(d.data());
+            return _try(
+                () => SiteVisitModel.fromJson({
+                      ...m,
+                      'id': d.id,
+                      'clientId': (m['clientId'] as String?) ?? d.id,
+                    }),
+                d.id,
+                'siteVisit');
+          })
+          .whereType<SiteVisitModel>()
+          .toList());
+
+  Future<void> saveSiteVisit(SiteVisitModel v) =>
+      _db.collection('siteVisits').doc(v.id).set(v.toJson());
+
+  Future<void> deleteSiteVisit(String id) =>
+      _db.collection('siteVisits').doc(id).delete();
 
   // ── Settings (single document) ────────────────────────────────
 

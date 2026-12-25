@@ -14,11 +14,13 @@ import '../models/installation.dart';
 import '../models/payment.dart';
 import '../models/quote.dart';
 import '../models/quote_package.dart';
+import '../models/site_visit.dart';
 import '../models/estimate.dart';
 import '../services/database_service.dart';
 import '../services/firestore_service.dart';
 import '../services/notification_service.dart';
 import '../services/quotation_html.dart';
+import '../services/storage_service.dart';
 
 /// Central data hub — loads, caches, and manages all application data.
 ///
@@ -32,6 +34,7 @@ class DataHub extends ChangeNotifier {
   StreamSubscription<List<QuoteModel>>? _quotesSub;
   StreamSubscription<List<PaymentModel>>? _paymentsSub;
   StreamSubscription<List<InstallationModel>>? _installationsSub;
+  StreamSubscription<List<SiteVisitModel>>? _siteVisitsSub;
   StreamSubscription<AppSettingsModel>? _settingsSub;
   StreamSubscription<List<QuotePackage>>? _packagesSub;
   final Set<String> _seenClients = {};
@@ -57,6 +60,7 @@ class DataHub extends ChangeNotifier {
   bool _paymentsLoaded = false;
   bool _orphanPaymentsSwept = false;
   List<InstallationModel> _installations = [];
+  List<SiteVisitModel> _siteVisits = [];
   List<EstimateRecord> _estimates = [];
   List<QuotePackage> _packages = [];
   AppSettingsModel? _settings;
@@ -71,6 +75,7 @@ class DataHub extends ChangeNotifier {
   List<PaymentModel> get payments => List.unmodifiable(_payments);
   List<InstallationModel> get installations =>
       List.unmodifiable(_installations);
+  List<SiteVisitModel> get siteVisits => List.unmodifiable(_siteVisits);
   List<EstimateRecord> get estimates => List.unmodifiable(_estimates);
   List<QuotePackage> get packages => List.unmodifiable(_packages);
   List<QuotePackage> get activePackages =>
@@ -102,6 +107,8 @@ class DataHub extends ChangeNotifier {
     _installationsSub = _fire
         .watchInstallations()
         .listen(_onInstallations, onError: _onError);
+    _siteVisitsSub =
+        _fire.watchSiteVisits().listen(_onSiteVisits, onError: _onError);
     _settingsSub = _fire.watchSettings().listen(_onSettings, onError: _onError);
 
     // Residential package list (data-driven; seeded on first run).
@@ -155,6 +162,7 @@ class DataHub extends ChangeNotifier {
     _quotesSub?.cancel();
     _paymentsSub?.cancel();
     _installationsSub?.cancel();
+    _siteVisitsSub?.cancel();
     _settingsSub?.cancel();
     _packagesSub?.cancel();
     _clientsSub = null;
@@ -163,6 +171,7 @@ class DataHub extends ChangeNotifier {
     _quotesSub = null;
     _paymentsSub = null;
     _installationsSub = null;
+    _siteVisitsSub = null;
     _settingsSub = null;
     _packagesSub = null;
     _clients = [];
@@ -171,6 +180,7 @@ class DataHub extends ChangeNotifier {
     _quotes = [];
     _payments = [];
     _installations = [];
+    _siteVisits = [];
     _packages = [];
     _clientsLoaded = false;
     _paymentsLoaded = false;
@@ -292,6 +302,11 @@ class DataHub extends ChangeNotifier {
 
   void _onInstallations(List<InstallationModel> list) {
     _installations = list;
+    notifyListeners();
+  }
+
+  void _onSiteVisits(List<SiteVisitModel> list) {
+    _siteVisits = list;
     notifyListeners();
   }
 
@@ -503,6 +518,7 @@ class DataHub extends ChangeNotifier {
     final fus = _followUps.where((f) => f.clientId == id).toList();
     final qs = _quotes.where((q) => q.clientId == id).toList();
     final ins = _installations.where((i) => i.clientId == id).toList();
+    final sv = getSiteVisitForClient(id);
     await _fire.deleteClient(id);
     for (final p in pays) {
       try { await _fire.deletePayment(p.id); } catch (e) { debugPrint('deletePayment failed: $e'); }
@@ -515,7 +531,17 @@ class DataHub extends ChangeNotifier {
     }
     for (final i in ins) {
       try { await _fire.deleteInstallation(i.id); } catch (e) { debugPrint('deleteInstallation failed: $e'); }
+      for (final ph in i.photos) {
+        try { await StorageService.instance.deleteByKey(ph.url); } catch (_) {}
+      }
     }
+    if (sv != null) {
+      try { await _fire.deleteSiteVisit(sv.id); } catch (e) { debugPrint('deleteSiteVisit failed: $e'); }
+      for (final ph in sv.photos) {
+        try { await StorageService.instance.deleteByKey(ph.key); } catch (_) {}
+      }
+    }
+    _siteVisits.removeWhere((v) => v.clientId == id);
     _followUps.removeWhere((f) => f.clientId == id);
     _quotes.removeWhere((q) => q.clientId == id);
     _payments.removeWhere((p) => p.clientId == id);
@@ -661,6 +687,92 @@ class DataHub extends ChangeNotifier {
     final idx =
         _installations.indexWhere((i) => i.clientId == clientId);
     return idx >= 0 ? _installations[idx] : null;
+  }
+
+  // Site visits (verification photos)
+
+  SiteVisitModel? getSiteVisitForClient(String clientId) {
+    final idx = _siteVisits.indexWhere((v) => v.clientId == clientId);
+    return idx >= 0 ? _siteVisits[idx] : null;
+  }
+
+  void _replaceSiteVisitLocal(SiteVisitModel updated) {
+    final i = _siteVisits.indexWhere((v) => v.clientId == updated.clientId);
+    if (i == -1) {
+      _siteVisits = [..._siteVisits, updated];
+    } else {
+      _siteVisits = List<SiteVisitModel>.from(_siteVisits)..[i] = updated;
+    }
+    notifyListeners();
+  }
+
+  Future<SiteVisitModel> addSiteVisitPhoto(String clientId, String key) async {
+    _lastLocalWrite = DateTime.now();
+    final now = DateTime.now();
+    final existing = getSiteVisitForClient(clientId) ??
+        SiteVisitModel(
+          id: clientId,
+          clientId: clientId,
+          createdAt: now,
+          updatedAt: now,
+        );
+    if (existing.photos.length >= SiteVisitModel.maxPhotos) {
+      throw Exception(
+          'Maximum ${SiteVisitModel.maxPhotos} photos allowed for a site visit.');
+    }
+    final updated = existing.copyWith(
+      photos: [
+        ...existing.photos,
+        SiteVisitPhoto(id: generateId(), key: key, uploadedAt: now),
+      ],
+      verified: false,
+      clearVerifiedAt: true,
+      updatedAt: now,
+    );
+    await _fire.saveSiteVisit(updated);
+    _replaceSiteVisitLocal(updated);
+    return updated;
+  }
+
+  Future<void> deleteSiteVisitPhoto(String clientId, String photoId) async {
+    final existing = getSiteVisitForClient(clientId);
+    if (existing == null) return;
+    SiteVisitPhoto? target;
+    for (final p in existing.photos) {
+      if (p.id == photoId) {
+        target = p;
+        break;
+      }
+    }
+    if (target == null) return;
+    _lastLocalWrite = DateTime.now();
+    final remaining =
+        existing.photos.where((p) => p.id != photoId).toList();
+    final updated = existing.copyWith(
+      photos: remaining,
+      verified: remaining.isEmpty ? false : existing.verified,
+      clearVerifiedAt: remaining.isEmpty,
+      updatedAt: DateTime.now(),
+    );
+    await _fire.saveSiteVisit(updated);
+    _replaceSiteVisitLocal(updated);
+    try {
+      await StorageService.instance.deleteByKey(target.key);
+    } catch (_) {}
+  }
+
+  Future<void> setSiteVisitVerified(String clientId, bool verified) async {
+    final existing = getSiteVisitForClient(clientId);
+    if (existing == null) return;
+    _lastLocalWrite = DateTime.now();
+    final updated = existing.copyWith(
+      verified: verified,
+      verifiedAt: verified ? DateTime.now() : null,
+      clearVerifiedAt: !verified,
+      updatedAt: DateTime.now(),
+    );
+    await _fire.saveSiteVisit(updated);
+    _replaceSiteVisitLocal(updated);
   }
 
   // ── Dashboard stats ──────────────────────────────────────────
