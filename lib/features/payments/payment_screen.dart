@@ -73,6 +73,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   _buildMilestones(
                       context, hub, payment, registrationAmt, balanceAmt),
                   const SizedBox(height: 16),
+                  _buildDocuments(context, hub, payment),
+                  const SizedBox(height: 16),
                   _buildDbtNote(),
                 ],
               ),
@@ -127,7 +129,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            'Payments',
+                            'Payments & Documents',
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontFamily: 'Outfit',
