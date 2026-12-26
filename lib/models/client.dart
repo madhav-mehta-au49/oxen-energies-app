@@ -121,6 +121,6 @@ class ClientModel {
         ownerUid: ownerUid ?? this.ownerUid,
         notes: notes ?? this.notes,
         createdAt: createdAt,
-        updatedAt: updatedAt ?? DateTime.now(),
+        updatedAt: updatedAt ?? this.updatedAt,
       );
 }

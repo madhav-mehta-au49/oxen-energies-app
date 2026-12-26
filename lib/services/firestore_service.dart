@@ -96,8 +96,12 @@ class FirestoreService {
             try {
               // Always trust the Firestore document id as the model id, so
               // edits/deletes target the real document even for docs created
-              // elsewhere (e.g. the website form uses an auto id).
-              return ClientModel.fromJson(_map(d.data())).copyWith(id: d.id);
+              // elsewhere (e.g. the website form uses an auto id). Do NOT use
+              // copyWith here: it would reset updatedAt to now for every row
+              // on every snapshot and break the newest-first ordering.
+              final m = _map(d.data());
+              m['id'] = d.id;
+              return ClientModel.fromJson(m);
             } catch (e) {
               debugPrint('Skipping bad client doc ${d.id}: $e');
               return null;

@@ -429,41 +429,6 @@ class DataHub extends ChangeNotifier {
     _initialEstimates = false;
     _estimates = list..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     notifyListeners();
-    // One-time backfill: quotations created before client-sync existed never
-    // produced a client row, so "Quoted Clients" showed 0. Register them now.
-    if (!_backfilledClients && _clients != null) {
-      _backfilledClients = true;
-      _backfillClientsFromEstimates();
-    }
-  }
-
-  bool _backfilledClients = false;
-  bool _backfilling = false;
-
-  /// Creates missing client rows for existing quotations (idempotent; deduped
-  /// by phone, so running it repeatedly never duplicates anyone).
-  Future<void> _backfillClientsFromEstimates() async {
-    if (_backfilling) return;
-    _backfilling = true;
-    try {
-      // Snapshots so writes during the loop don't disturb iteration.
-      final estimates = List<EstimateModel>.from(_estimates.map((r) => r.data));
-      final existingPhones = <String>{
-        for (final c in _clients) _normalisePhone(c.phone),
-      };
-      for (final e in estimates) {
-        final phone = _normalisePhone(e.mobileNumber);
-        if (phone.isEmpty || existingPhones.contains(phone)) continue;
-        existingPhones.add(phone); // avoid duplicates within this run
-        await syncClientFromEstimate(e);
-      }
-    } catch (e) {
-      // Best-effort: retry on the next launch instead of giving up forever.
-      _backfilledClients = false;
-      debugPrint('client backfill failed: $e');
-    } finally {
-      _backfilling = false;
-    }
   }
 
   void _onError(Object e) {
@@ -519,6 +484,14 @@ class DataHub extends ChangeNotifier {
     final qs = _quotes.where((q) => q.clientId == id).toList();
     final ins = _installations.where((i) => i.clientId == id).toList();
     final sv = getSiteVisitForClient(id);
+    final client = getClient(id);
+    final ests = client == null
+        ? <EstimateRecord>[]
+        : _estimates
+            .where((r) =>
+                _normalisePhone(r.data.mobileNumber) ==
+                _normalisePhone(client.phone))
+            .toList();
     await _fire.deleteClient(id);
     for (final p in pays) {
       try { await _fire.deletePayment(p.id); } catch (e) { debugPrint('deletePayment failed: $e'); }
@@ -534,6 +507,14 @@ class DataHub extends ChangeNotifier {
       for (final ph in i.photos) {
         try { await StorageService.instance.deleteByKey(ph.url); } catch (_) {}
       }
+    }
+    for (final r in ests) {
+      try { await _fire.deleteEstimate(r.id); } catch (e) { debugPrint('deleteEstimate failed: $e'); }
+    }
+    if (client != null) {
+      final phone = _normalisePhone(client.phone);
+      _estimates.removeWhere(
+          (r) => _normalisePhone(r.data.mobileNumber) == phone);
     }
     if (sv != null) {
       try { await _fire.deleteSiteVisit(sv.id); } catch (e) { debugPrint('deleteSiteVisit failed: $e'); }
@@ -931,15 +912,20 @@ class DataHub extends ChangeNotifier {
 
     // Only move the stage forward: never downgrade an installed/lost client.
 
+    // Keep an existing client's edited details (name, phone, area, type,
+    // notes) intact; only create from the quotation when there is no client
+    // yet, or fill fields that are still empty, and promote the stage.
     final client = ClientModel(
       id: existing?.id ?? _newId(),
-      name: name,
-      phone: phone,
+      name: existing?.name ?? name,
+      phone: existing?.phone ?? phone,
       altPhone: existing?.altPhone,
       area: existing?.area ?? 'Jamnagar',
       village: existing?.village,
-      city: (e.address ?? '').trim().isNotEmpty ? e.address!.trim() : existing?.city,
-      propertyType: e.clientType == 'business' ? 'Commercial' : 'Residential',
+      city: existing?.city ??
+          ((e.address ?? '').trim().isNotEmpty ? e.address!.trim() : null),
+      propertyType: existing?.propertyType ??
+          (e.clientType == 'business' ? 'Commercial' : 'Residential'),
       monthlyBill: existing?.monthlyBill ?? 0,
       preferredPackage: existing?.preferredPackage ??
           ((e.capacityKw ?? 0) > 0 ? e.capacityKw!.toStringAsFixed(2) : 'not-sure'),

@@ -218,7 +218,9 @@ class _ClientListScreenState extends State<ClientListScreen> {
               InkWell(
                 onTap: () async {
                   await Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AddEditClientScreen()),
+                    MaterialPageRoute(
+                        builder: (_) => AddEditClientScreen(
+                            initialStatus: widget.initialStatus)),
                   );
                 },
                 child: Container(

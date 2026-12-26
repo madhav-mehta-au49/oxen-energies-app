@@ -59,4 +59,26 @@ void main() {
     expect(back.status, 'quoted');
     expect(back.source, 'Quotation');
   });
+
+  test('copyWith keeps updatedAt unless explicitly changed', () {
+    final t = DateTime(2026, 1, 5, 9, 30);
+    final c = ClientModel(
+      id: 'c2',
+      name: 'Test',
+      phone: '9876543210',
+      area: 'Jamnagar',
+      propertyType: 'Residential',
+      monthlyBill: 0,
+      preferredPackage: 'not-sure',
+      source: 'Website',
+      status: 'new',
+      ownerUid: '',
+      createdAt: t,
+      updatedAt: t,
+    );
+    // Used by the Firestore mapper to force the document id: must not bump time.
+    expect(c.copyWith(id: 'doc-id').updatedAt, t);
+    final bumped = DateTime(2026, 2, 1);
+    expect(c.copyWith(status: 'quoted', updatedAt: bumped).updatedAt, bumped);
+  });
 }

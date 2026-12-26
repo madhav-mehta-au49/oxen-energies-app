@@ -12,7 +12,11 @@ import '../../providers/data_hub.dart';
 class AddEditClientScreen extends StatefulWidget {
   final ClientModel? client; // null = add mode
 
-  const AddEditClientScreen({super.key, this.client});
+  /// Status for a newly created client. New Leads list passes 'new'; a normal
+  /// add from Clients uses 'contacted' so it does not appear in New Leads.
+  final String? initialStatus;
+
+  const AddEditClientScreen({super.key, this.client, this.initialStatus});
 
   @override
   State<AddEditClientScreen> createState() => _AddEditClientScreenState();
@@ -98,7 +102,9 @@ class _AddEditClientScreenState extends State<AddEditClientScreen> {
       monthlyBill: double.tryParse(_billController.text) ?? 0,
       preferredPackage: _preferredPackage,
       source: _source,
-      status: isEdit ? widget.client!.status : GSClientStatus.newLead,
+      status: isEdit
+          ? widget.client!.status
+          : (widget.initialStatus ?? GSClientStatus.contacted),
       ownerUid: isEdit ? widget.client!.ownerUid : GSUsers.founderUid,
       notes: _notesController.text.trim().isNotEmpty
           ? _notesController.text.trim()
