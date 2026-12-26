@@ -62,6 +62,7 @@ service cloud.firestore {
     match /quotes/{id}          { allow read, write: if isAllowed(); }
     match /payments/{id}        { allow read, write: if isAllowed(); }
     match /installations/{id}   { allow read, write: if isAllowed(); }
+    match /siteVisits/{id}      { allow read, write: if isAllowed(); }
     match /settings/{id}        { allow read, write: if isAllowed(); }
     match /counters/{id}        { allow read, write: if isAllowed(); }
   }
